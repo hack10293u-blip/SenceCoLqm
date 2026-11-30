@@ -19,7 +19,7 @@ internal class SkinOriginalBackup(private val directory: File) {
         original.isFile && original.length() > 0 && checksum.isFile && hash(original) == checksum.readText().trim()
     }.getOrDefault(false)
     fun requireOriginal(): File {
-        check(valid()) { "Chưa có bản skin gốc hợp lệ. Hãy khôi phục tài nguyên gốc bằng Fix Resources trước khi áp dụng lại skin." }
+        check(valid()) { "Chưa có bản skin gốc hợp lệ. Hãy khôi phục tài nguyên gốc bằng Fix Data trước khi áp dụng lại skin." }
         return original
     }
     fun beforeApply(current: File, skinAlreadyActive: Boolean): File {

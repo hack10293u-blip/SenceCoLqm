@@ -408,9 +408,9 @@ class SenceActivity : ComponentActivity() {
                 .put("error", "Hãy cấp quyền bằng Shizuku, ADB WiFi, ADB LDPlayer hoặc SAF trong Cấp quyền bộ nhớ.")
                 .put("permissionAction", "access")
             if (target == null) {
-                val fixedBefore = state.getString("fixedResourcesVersion", "") == "1.64.1"
+                val fixedBefore = state.getString("fixedResourcesVersion", "") == "2022.V3"
                 val needsFix = needsResourceFix(true, false, fixedBefore, resourceVersionPresent())
-                return@task JSONObject().put("error", if (needsFix) "Đã kết nối nhưng chưa ghi được tài nguyên. Bạn có thể thử Fix Resources sau khi đóng trò chơi." else "Tài nguyên đã được làm mới trước đó. Hãy kết nối lại hoặc kiểm tra quyền ghi của phiên hiện tại.")
+                return@task JSONObject().put("error", if (needsFix) "Đã kết nối nhưng chưa ghi được tài nguyên. Bạn có thể thử Fix Data sau khi đóng trò chơi." else "Tài nguyên đã được làm mới trước đó. Hãy kết nối lại hoặc kiểm tra quyền ghi của phiên hiện tại.")
                     .put("permissionAction", if (needsFix) "fix-data" else "permission-check")
             }
             applyPack(target, pack)
@@ -458,23 +458,23 @@ class SenceActivity : ComponentActivity() {
                 contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && it.isWritePermission }
             }
             if (service == null && !adb && !direct && tree == null) return@task JSONObject()
-                .put("error", "Fix Resources qua SAF cần quyền cho thư mục files, để đổi tên Resources và giải nén dữ liệu.")
+                .put("error", "Fix Data qua SAF cần quyền cho thư mục files, để đổi tên Resources và giải nén dữ liệu.")
                 .put("needsFolder", true)
             val item = driveList("1TzGAJ018zKwUQx375uJIPH9RGqdrSLu9")
-                .singleOrNull { !it.folder && it.name.equals("Resources.zip", true) }
+                .singleOrNull { !it.folder && it.name.equals("Extra.zip", true) }
                 ?: error("Chưa lấy được dữ liệu tài nguyên. Vui lòng thử lại sau.")
             val archive = File.createTempFile("resources-", ".zip", cacheDir)
             try {
                 driveFile(item.id) { input -> archive.outputStream().use { copyLimited(input, it, 4L * 1024 * 1024 * 1024) } }
-                validateResourceZip(archive)
+                validateResourceZip(archive, rootFolder = "Extra", requiredVersion = "2022.V3")
                 operationPhase("Đang cập nhật tài nguyên…")
                 when {
-                    direct -> archive.inputStream().use { ResourceInstaller.install(DiskResources(File(LDPLAYER_FILES)), it, true, ::operationPhase, cacheDir) }
+                    direct -> archive.inputStream().use { ResourceInstaller.install(DiskResources(File(LDPLAYER_FILES)), it, true, ::operationPhase, cacheDir, rootFolder = "Extra", requiredVersion = "2022.V3") }
                     service != null -> ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY).use { service.fixData(it) }
                     adb -> adbWifi.fixData(archive)
-                    else -> archive.inputStream().use { ResourceInstaller.install(SafResources(contentResolver, checkNotNull(tree)), it, true, ::operationPhase, cacheDir) }
+                    else -> archive.inputStream().use { ResourceInstaller.install(SafResources(contentResolver, checkNotNull(tree)), it, true, ::operationPhase, cacheDir, rootFolder = "Extra", requiredVersion = "2022.V3") }
                 }
-                state.edit().putString("fixedResourcesVersion", "1.64.1").putLong("resourcesFixedAt", System.currentTimeMillis()).putBoolean("skinChessActive", false).remove("pack").remove("uri").remove("installedHash").commit()
+                state.edit().putString("fixedResourcesVersion", "2022.V3").putLong("resourcesFixedAt", System.currentTimeMillis()).putBoolean("skinChessActive", false).remove("pack").remove("uri").remove("installedHash").commit()
                 JSONObject().put("skinActive", false).put("message", "Đã làm mới tài nguyên. Bạn có thể kiểm tra quyền và áp dụng map.")
             } finally { archive.delete() }
         }
@@ -526,7 +526,7 @@ class SenceActivity : ComponentActivity() {
         }
 
         @JavascriptInterface fun removeSkin() = task("skin-remove") {
-            if (!skinOriginal.valid()) return@task JSONObject().put("error", "Bản skin đã áp dụng trước đây chưa có bản sao gốc. Hãy khôi phục tài nguyên gốc bằng Fix Resources; app sẽ không xóa tệp hiện tại.").put("needsOriginal", true)
+            if (!skinOriginal.valid()) return@task JSONObject().put("error", "Bản skin đã áp dụng trước đây chưa có bản sao gốc. Hãy khôi phục tài nguyên gốc bằng Fix Data; app sẽ không xóa tệp hiện tại.").put("needsOriginal", true)
             val original = skinOriginal.requireOriginal()
             val expected = fileHash(original)
             val store = resourceStore()
@@ -744,7 +744,7 @@ class SenceActivity : ComponentActivity() {
         }
     }
 
-    private fun validateResourceZip(file: File) {
+    private fun validateResourceZip(file: File, rootFolder: String = "Resources", requiredVersion: String = "1.64.1") {
         java.util.zip.ZipFile(file).use { zip ->
             val names = HashSet<String>()
             var bytes = 0L
@@ -755,7 +755,7 @@ class SenceActivity : ComponentActivity() {
                 bytes += entry.size
                 require(bytes <= archiveLimit) { "Dữ liệu ZIP vượt 4 GB." }
             }
-            require(names.any { it == "Resources/1.64.1" || it == "1.64.1" || it.startsWith("Resources/1.64.1/") || it.startsWith("1.64.1/") }) { "ZIP phải chứa Resources/1.64.1 hoặc 1.64.1 ở thư mục gốc." }
+            require(names.any { it == "$rootFolder/$requiredVersion" || it == requiredVersion || it.startsWith("$rootFolder/$requiredVersion/") || it.startsWith("$requiredVersion/") }) { "ZIP phải chứa $rootFolder/$requiredVersion hoặc $requiredVersion ở thư mục gốc." }
         }
     }
 
@@ -781,7 +781,7 @@ class SenceActivity : ComponentActivity() {
 
     private fun applyOnlineSkin(pack: JSONObject): JSONObject {
         val wasActive = state.getBoolean("skinChessActive", false)
-        if (wasActive && !skinOriginal.valid()) return JSONObject().put("error", "Skin hiện tại chưa có bản sao gốc. Hãy dùng Fix Resources để khôi phục tài nguyên gốc trước khi áp dụng lại.").put("permissionAction", "fix-data")
+        if (wasActive && !skinOriginal.valid()) return JSONObject().put("error", "Skin hiện tại chưa có bản sao gốc. Hãy dùng Fix Data để khôi phục tài nguyên gốc trước khi áp dụng lại.").put("permissionAction", "fix-data")
         val store = resourceStore()
         val service = if (store == null) mapService?.takeIf { shizukuConnected() } else null
         check(store != null || service != null) { "Hãy cấp quyền thư mục SAF V1, Shizuku, ADB WiFi hoặc LDPlayer. SAF V2 chỉ dùng cho tệp map cờ." }
@@ -811,7 +811,7 @@ class SenceActivity : ComponentActivity() {
                 }
             }
             val hadOriginal = exists()
-            require(hadOriginal) { "Không thấy tệp skin gốc trong tài nguyên. Hãy khôi phục bằng Fix Resources trước khi áp dụng skin." }
+            require(hadOriginal) { "Không thấy tệp skin gốc trong tài nguyên. Hãy khôi phục bằng Fix Data trước khi áp dụng skin." }
             current().use { input -> snapshot.outputStream().use { copyLimited(input, it) } }
             operationPhase("Đang lưu skin gốc…")
             skinOriginal.beforeApply(snapshot, wasActive || fileHash(snapshot) == fileHash(downloaded))
@@ -869,9 +869,9 @@ class SenceActivity : ComponentActivity() {
     private fun resourceVersionPresent(): Boolean? = runCatching {
         val store = resourceStore()
         if (store != null) {
-            if (store.list("").none { it.first == "Resources" && it.second }) false
-            else store.list("Resources").any { it.first == "1.64.1" && it.second }
-        } else if (shizukuConnected()) checkNotNull(mapService).resourceExists("Resources/1.64.1") else null
+            if (store.list("").none { it.first == "Extra" && it.second }) false
+            else store.list("Extra").any { it.first == "2022.V3" && it.second }
+        } else if (shizukuConnected()) checkNotNull(mapService).resourceExists("Extra/2022.V3") else null
     }.getOrNull()
 
     private fun checkPermissionState() = task("permission") {
@@ -894,7 +894,7 @@ class SenceActivity : ComponentActivity() {
             Triple("SAF V1", saf1Ready, saf1Ready), Triple("SAF V2", saf2Ready, saf2Ready),
             Triple("LDPlayer trực tiếp", directReady, directReady),
         )
-        val fixedBefore = state.getString("fixedResourcesVersion", "") == "1.64.1"
+        val fixedBefore = state.getString("fixedResourcesVersion", "") == "2022.V3"
         val ready = shizukuReady || adbReady || safReady || directReady
         val versionPresent = resourceVersionPresent()
         val suggestFix = needsResourceFix(shizukuConnected() || (adbStarted && adbWifi.isConnected()), ready, fixedBefore, versionPresent)
@@ -1083,7 +1083,7 @@ class SenceActivity : ComponentActivity() {
 
     private fun restoreOriginalMap(): JSONObject {
         val target = writableTarget() ?: error("Chưa có quyền gỡ map. Hãy cấp quyền bộ nhớ.")
-        if (target == directTarget) {
+        if (target == directTarget || target == shizukuTarget) {
             val original = File.createTempFile("original-map-", ".bundle", cacheDir)
             val previous = File.createTempFile("before-map-restore-", ".bundle", filesDir)
             var retainPrevious = false

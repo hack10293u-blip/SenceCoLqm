@@ -15,8 +15,8 @@ android {
         applicationId 'com.tmod.kgvn'
         minSdk 26
         targetSdk 35
-        versionCode 65
-        versionName '2.3.2'
+        versionCode 66
+        versionName '2.3.3'
         buildConfigField 'String', 'COUNTER_URL', '"' + counterUrl + '"'
     }
     buildFeatures { compose true; aidl true; buildConfig true }

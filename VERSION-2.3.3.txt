@@ -1,0 +1,6 @@
+SenceLab 2.3.3 (66), nền 2.3.2.
+
+- Cấp quyền bộ nhớ chỉ giữ Shizuku và LDPlayer trực tiếp (bỏ ADB WiFi, SAF V1, SAF V2 khỏi danh sách); chuyển nút Chọn tệp bằng ZArchiver vào hộp thoại (!) của LDPlayer trực tiếp.
+- Bấm Shizuku mở trang Shizuku · SenceLab (trạng thái, Gỡ lỗi không dây, Hướng dẫn từng bước, Ghép nối, Tùy chọn nhà phát triển, Bắt đầu) và trang Ghép nối mới (đã bỏ mục mạng cục bộ).
+- Đổi tên tính năng và thông báo sang Fix Data; Fix Data tải Extra.zip, sao lưu Extra thành Extra1/Extra2... và giải nén vào Extra/2022.V3.
+- Đường dẫn map Shizuku dùng Extra/2022.V3/assetbundle/modules/autochess/scene_artist_autochess_01.assetbundle; gỡ map Shizuku tải bản gốc từ Drive và xác minh SHA-256 giống LDPlayer trực tiếp.

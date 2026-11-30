@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101017">
-  <title>SenceLab 2.3.2</title>
+  <title>SenceLab 2.3.3</title>
   <style>
     :root {
       color-scheme: dark;
@@ -364,6 +364,24 @@
     .dialog-actions .skin-remove { margin-top:0;padding:10px 18px; }
       .bank-fix-button { margin-top:12px; }
       .skin-check { color:#62ed9c;font-size:16px;margin-left:5px;font-weight:800; }
+      .shizuku-card { display:block; padding:18px; border-radius:22px; }
+      .shizuku-head { display:flex; align-items:center; gap:10px; font-size:17px; }
+      .shizuku-head .icon { color:var(--lilac); flex:none; }
+      .shizuku-card p { color:var(--muted); margin:10px 0 16px; }
+      .shizuku-actions { display:grid; gap:10px; }
+      .shizuku-actions button { margin-top:0; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+      .pair-banner { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:18px; margin-bottom:10px; }
+      .pair-banner.warn { background:color-mix(in srgb, #c93b3b 24%, var(--panel)); border-color:color-mix(in srgb, #e05a5a 45%, var(--border)); }
+      .pair-banner.warn .icon { color:#ff9da7; }
+      [data-theme="light"] .pair-banner.warn { background:#fde8ea; border-color:#e8b4ba; }
+      [data-theme="light"] .pair-banner.warn .icon { color:#ac233b; }
+      .pair-banner p { margin:0; font-size:13.5px; line-height:1.45; }
+      .pair-banner p + p { margin-top:8px; }
+      .pair-step { display:flex; align-items:flex-start; gap:14px; padding:10px 2px; }
+      .pair-num { width:24px; height:24px; border-radius:50%; border:1.5px solid var(--muted); color:var(--muted); display:grid; place-items:center; font-size:12px; font-weight:750; flex:none; margin-top:2px; }
+      .pair-step p { margin:0; font-size:14px; line-height:1.5; }
+      .pair-note { color:var(--pink); margin-top:10px !important; }
+      .pair-step .primary { margin-top:12px; display:inline-flex; align-items:center; gap:8px; }
   </style>
 </head>
 <body>
@@ -423,7 +441,7 @@
     let cacheBytes = 0;
     const cacheLabel = () => (cacheBytes / 1048576).toFixed(1) + " MB";
     let historyCollapsed = false;
-    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
+    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
     const app = {
       page: "home", origins: {}, mode: "", pack: null, bundles: [], pending: null,
       query: "", feedback: "", dark: false, admin: false
@@ -444,7 +462,7 @@
     const downloadCount = new Intl.NumberFormat("vi-VN");
     const guides = [
       ["Kết nối Shizuku", "Xem cách cấp quyền qua Shizuku.", "Bật Shizuku trên thiết bị. Trong tab Quyền, mở Cấp quyền bộ nhớ, chọn Shizuku rồi xác nhận yêu cầu cấp quyền.", "bang"],
-      ["Cấp quyền qua ADB WiFi hoặc SAF", "Xem các phương thức truy cập còn lại.", "Mở Cấp quyền bộ nhớ trong tab Quyền. Bấm dấu chấm than cạnh ADB WiFi, SAF V1 hoặc SAF V2 để đọc hướng dẫn riêng.", "guong"],
+      ["Cấp quyền trên LDPlayer", "Xem cách cấp quyền trực tiếp hoặc qua ZArchiver.", "Mở Cấp quyền bộ nhớ trong tab Quyền. Chọn LDPlayer trực tiếp hoặc bấm dấu chấm than cạnh mục này để chọn tệp bằng ZArchiver.", "guong"],
       ["Áp dụng map từ Kho Map", "Xem trước map và nhập pass.", "Chọn một map trong Kho Map, nhập pass của map rồi bấm Áp dụng. Map đang dùng sẽ xuất hiện trên Trang chủ.", "sakura"],
       ["Nhập tệp", "Nhập Map 5v5, Map cờ hoặc Skin.", "Map cờ nhận .assetbundle, Map 5v5 và Skin nhận .zip có cấu trúc Resources/1.64.1. Đặt tên, lưu rồi bấm Áp dụng cạnh tệp.", "hai-tac"],
       ["Gỡ map đang dùng", "Đặt lại map trên Trang chủ.", "Trên Trang chủ, bấm Gỡ map đang dùng rồi xác nhận. Thẻ map sẽ trở về trạng thái chưa áp dụng.", "guong"],
@@ -455,11 +473,7 @@
       ["settings", "Cài đặt chung", "settings"]
     ];
     const memoryMethods = [
-
-      ["Shizuku", "Bật Shizuku rồi cấp quyền cho SenceLab.", "link", "lilac", "Cài Shizuku và khởi động bằng Gỡ lỗi không dây hoặc qua máy tính. Sau đó mở lại SenceLab và cho phép khi Shizuku yêu cầu cấp quyền."],
-      ["ADB WiFi", "Ghép đôi bằng mã ngay trong SenceLab.", "wifi", "mint", "Bật Gỡ lỗi không dây, chọn Ghép nối thiết bị bằng mã rồi nhập mã từ thông báo SenceLab. Quay lại bấm Bắt đầu."],
-      ["SAF V1", "Chọn Android/data/com.garena.game.kgvn/files rồi xác nhận.", "file", "amber", "Chọn thư mục /storage/emulated/0/Android/data/com.garena.game.kgvn/files rồi bấm Sử dụng thư mục này. App tự tìm Resources/1.64.1/assetbundle/modules/autochess/scene_artist_autochess_01.assetbundle. Trên các phiên bản Android mới, trình chọn thư mục chuẩn hạn chế quyền vào Android/data của ứng dụng khác."],
-      ["SAF V2", "Chọn đúng tệp scene_artist_autochess_01.assetbundle.", "file", "amber", "Chọn tệp /storage/emulated/0/Android/data/com.garena.game.kgvn/files/Resources/1.64.1/assetbundle/modules/autochess/scene_artist_autochess_01.assetbundle. Bấm tên tệp để xác nhận. SAF V2 chọn tệp, còn SAF V1 chọn thư mục. Cả hai mục SAF đều tuân theo giới hạn của bộ chọn tệp trên thiết bị."],
+      ["Shizuku", "Bật Shizuku rồi cấp quyền cho SenceLab.", "link", "lilac", "Bấm vào mục Shizuku để ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab (Android 11+), hoặc khởi động qua máy tính. Khi Shizuku chạy, bấm Bắt đầu và cho phép cấp quyền."],
       ["LDPlayer trực tiếp", "Cấp quyền bộ nhớ và ghi thẳng tệp trên Android 9.", "file", "mint", "Cho phép SenceLab truy cập bộ nhớ. App ghi trực tiếp tệp map tại đường dẫn cố định trên Android 9 trở xuống."],
     ];
     const contactLinks = {
@@ -554,7 +568,7 @@
         row("Cấp quyền bộ nhớ", "Chọn hoặc đổi phương thức truy cập", "wrench", "lilac", "access") +
         row("Kiểm tra quyền", "Kiểm tra quyền ghi vào tệp đích", "info", "mint", "permission-check") +
         row("Kiểm tra tệp đang dùng", "Đối chiếu nội dung bundle trên máy", "file", "lilac", "verify-map") +
-        row("Fix Resources", "Bấm vào đây khi đã kết nối nhưng chưa có quyền ghi!", "wrench", "pink", "fix-data") +
+        row("Fix Data", "Bấm vào đây khi đã kết nối nhưng chưa có quyền ghi!", "wrench", "pink", "fix-data") +
         row("Ngắt kết nối & tắt gỡ lỗi", "Tự động tắt Gỡ lỗi không dây, Gỡ lỗi USB và Tùy chọn nhà phát triển", "close", "pink", "debug-disable") +
         row("Hướng dẫn cấp quyền", "Xem các bước thiết lập", "info", "pink", "guide") +
         button("Đặt lại tất cả quyền", "permission-reset", "secondary full"),
@@ -565,13 +579,35 @@
           '<button class="icon-button" style="--accent:var(--' + color + ')" aria-label="Hướng dẫn ' + name +
           '" data-action="help-memory-' + index + '">' + icon("alert") + '</button></div>').join("") + '</div>' +
         '<p class="muted" role="status">' + escapeText(memoryStatus) + '</p>',
+      shizuku: () => {
+        const shizukuState = (memoryDetails?.methods || []).find(m => m.name === "Shizuku");
+        const running = Boolean(shizukuState?.ready || shizukuState?.connected);
+        return '<div class="card">' + symbol("info", "lilac") + '<span><strong>' +
+          (running ? "Shizuku đang chạy" : "Shizuku đang không chạy") + '</strong></span></div>' +
+          '<section class="card shizuku-card">' +
+          '<div class="shizuku-head">' + icon("wifi") + '<strong>Bắt đầu thông qua Gỡ lỗi không dây</strong></div>' +
+          '<p>Trên Android 11 trở lên, bạn có thể bật tính năng Gỡ lỗi không dây và khởi động Shizuku trực tiếp từ thiết bị mà không cần kết nối với máy tính.</p>' +
+          '<div class="shizuku-actions">' +
+          button(icon("globe") + '<span>Hướng dẫn từng bước</span>', "shizuku-guide", "secondary full") +
+          button(icon("link") + '<span>Ghép nối</span>', "shizuku-pair", "secondary full") +
+          button(icon("settings") + '<span>Tùy chọn nhà phát triển</span>', "shizuku-dev", "secondary full") +
+          button(icon("play") + '<span>Bắt đầu</span>', "shizuku-start", "primary full") +
+          '</div></section>';
+      },
+      pairing: () => '<div class="card pair-banner">' + icon("alert") + '<p>Một thông báo từ Shizuku sẽ giúp bạn hoàn thành việc ghép nối.</p></div>' +
+        '<div class="card pair-banner warn">' + icon("alert") + '<div><p>Người dùng MIUI có thể cần chuyển kiểu thông báo sang "Android" từ "Thông báo" - "Bóng thông báo" trong cài đặt hệ thống.</p><p>Nếu không, bạn có thể không nhập được mã ghép nối từ thông báo.</p></div></div>' +
+        '<div class="pair-step"><span class="pair-num">1</span><div><p>Nhập "Tùy chọn nhà phát triển" - "Gỡ lỗi qua Wi-Fi". Nhấn vào "Ghép nối thiết bị bằng mã ghép nối", bạn sẽ thấy một mã gồm sáu chữ số.</p>' +
+        '<p class="pair-note">Xin lưu ý, phần bên trái của tùy chọn "Gỡ lỗi không dây" có thể nhấn được, nhấn vào nó sẽ mở ra một trang mới. Chỉ điều chỉnh công tắc ở bên phải là không chính xác.</p>' +
+        button(icon("settings") + '<span>Tùy chọn nhà phát triển</span>', "shizuku-dev", "primary") + '</div></div>' +
+        '<div class="pair-step"><span class="pair-num">2</span><div><p>Nhập mã vào thông báo để hoàn tất quá trình ghép nối.</p></div></div>' +
+        '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.3.2</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.3.3</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.3.2 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.3.3 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
         group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
           row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
@@ -595,11 +631,12 @@
         native.setTheme(app.dark);
       }
       const isTab = tabs.some(([page]) => page === app.page);
-      const headerMode = isTab ? "tabs" : "back";
+      const headerMode = app.page === "shizuku" || app.page === "pairing" ? app.page : isTab ? "tabs" : "back";
       if (header.dataset.mode !== headerMode) {
         header.dataset.mode = headerMode;
+        const pageTitle = app.page === "shizuku" ? '<span class="brand">Shizuku · SenceLab</span>' : app.page === "pairing" ? '<span class="brand">Ghép nối</span>' : '<span class="brand">SenceLab<small>Liên Quân Mobile</small></span>';
         header.innerHTML = (isTab ? '<span class="symbol brand-mark"><img src="preview-assets/sencelab-logo.png" alt=""></span>' : '<button class="icon-button" aria-label="Quay lại" data-action="back">' + icon("left") + '</button>') +
-          '<span class="brand">SenceLab<small>Liên Quân Mobile</small></span>' + (isTab ? '<button class="icon-button" aria-label="Hướng dẫn" data-action="guide">' + icon("info") + '</button>' : "");
+          pageTitle + (isTab ? '<button class="icon-button" aria-label="Hướng dẫn" data-action="guide">' + icon("info") + '</button>' : "");
       }
       nav.hidden = !isTab;
       if (changedPage) {
@@ -619,7 +656,7 @@
 
     function homePermissions() {
       const activeMethod = memoryDetails?.activeMethod || memoryDetails?.selectedMethod;
-      const showBankFix = memoryDetails?.statusColor === 'green' && ['Shizuku','ADB WiFi'].includes(activeMethod) &&
+      const showBankFix = memoryDetails?.statusColor === 'green' && activeMethod === 'Shizuku' &&
         (memoryDetails?.methods || []).some(method => method.name === activeMethod && method.ready);
       return permissionSummary(true) +
         (showBankFix ? button('Fix ngân hàng', 'debug-disable', 'primary full bank-fix-button') : '') +
@@ -772,21 +809,40 @@
         dialog.innerHTML = '<div class="memory-help-heading">' + symbol("alert", color) +
           '<h2 id="dialog-title">' + escapeText(name) + '</h2></div><p class="memory-help-copy">' +
           escapeText(help) + '</p>' + button("Đã hiểu", "close", "primary full");
-        if (name === "SAF V2") dialog.insertAdjacentHTML("beforeend", button("Chọn tệp bằng ZArchiver", "saf-zarchiver", "secondary full"));
+        if (name === "LDPlayer trực tiếp") dialog.insertAdjacentHTML("beforeend", button("Chọn tệp bằng ZArchiver", "saf-zarchiver", "secondary full"));
         dialog.showModal();
         return;
       }
       if (action.startsWith("memory-")) {
+        const mode = memoryMethods[Number(action.slice(7))][0];
+        app.mode = mode;
+        if (mode === "Shizuku") {
+          go("shizuku", true);
+          return;
+        }
         awaitingMemory = true;
-        app.mode = memoryMethods[Number(action.slice(7))][0];
         render();
         screen.querySelector('[data-action="' + action + '"]').focus();
-        if (app.mode === "ADB WiFi") showAdbPairing();
         native.requestMemory(app.mode);
         return;
       }
 
       switch (action) {
+        case "shizuku-guide":
+          notice("Hướng dẫn từng bước", "1. Mở Tùy chọn nhà phát triển trên thiết bị.\n2. Bật Gỡ lỗi không dây.\n3. Bấm Ghép nối và nhập mã ghép đôi.\n4. Quay lại bấm Bắt đầu để kết nối Shizuku.");
+          break;
+        case "shizuku-pair":
+          go("pairing", true);
+          native.requestMemory("ADB WiFi");
+          break;
+        case "shizuku-dev":
+          native.openAdbSettings();
+          break;
+        case "shizuku-start":
+          awaitingMemory = true;
+          app.mode = "Shizuku";
+          native.requestMemory("Shizuku");
+          break;
         case "saf-zarchiver":
           app.mode = "SAF V2";
           awaitingMemory = true;
@@ -1019,7 +1075,7 @@
       if (event === 'skin-remove') {
         if (!result.error) { app.skinActive = false; render(); }
         notice(result.error ? 'Chưa khôi phục được skin gốc' : 'Đã khôi phục skin gốc', result.message || result.error);
-        if(result.needsOriginal) dialog.insertAdjacentHTML('beforeend',button('Fix Resources','fix-data','secondary full'));
+        if(result.needsOriginal) dialog.insertAdjacentHTML('beforeend',button('Fix Data','fix-data','secondary full'));
         return;
       }
       if (event === 'debug-disabled') {
@@ -1065,7 +1121,7 @@
       if (event === "fix-folder") { notice("Quyền thư mục", result.message || result.error); return; }
       if (event === "fix-data") {
         if (!result.error) { app.pack = JSON.parse(native.active() || "null"); render(); }
-        notice("Fix Resources", result.message || result.error || "Không sửa được dữ liệu.");
+        notice("Fix Data", result.message || result.error || "Không sửa được dữ liệu.");
         if (result.needsFolder) dialog.insertAdjacentHTML("beforeend", button("Cấp quyền thư mục files", "fix-folder", "secondary full"));
         native.checkMemory();
         return;
@@ -1104,7 +1160,7 @@
           delete dialog.dataset.awaiting;
           dialog.innerHTML = '<h2 id="dialog-title">Kiểm tra quyền</h2>' +
             (result.error ? '<p>' + escapeText(result.error) + '</p>' : permissionDetails()) +
-            (result.canFix ? '<p>Đã kết nối nhưng chưa có quyền ghi. Bạn có thể thử Fix Resources sau khi đóng trò chơi.</p>' + button("Fix Resources", "fix-data", "secondary restore-button full") : "") +
+            (result.canFix ? '<p>Đã kết nối nhưng chưa có quyền ghi. Bạn có thể thử Fix Data sau khi đóng trò chơi.</p>' + button("Fix Data", "fix-data", "secondary restore-button full") : "") +
             button("Đóng", "close", "primary full");
         }
         const home = document.querySelector("#home-permissions");
@@ -1155,11 +1211,11 @@
         }
         if (event === "apply" && result.permissionAction) {
           notice("Quyền ghi tệp", result.error);
-          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "permission-check" ? "Kiểm tra quyền" : "Fix Resources", result.permissionAction, "secondary full"));
+          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "permission-check" ? "Kiểm tra quyền" : "Fix Data", result.permissionAction, "secondary full"));
           native.checkMemory();
         } else if ((event === "restore") && memoryDetails?.canFix && /quyền ghi|chưa có quyền/i.test(result.error)) {
-          notice("Chưa có quyền ghi", result.error + " Bạn có thể thử Fix Resources sau khi đóng trò chơi.");
-          dialog.insertAdjacentHTML("beforeend", button("Fix Resources", "fix-data", "secondary restore-button full"));
+          notice("Chưa có quyền ghi", result.error + " Bạn có thể thử Fix Data sau khi đóng trò chơi.");
+          dialog.insertAdjacentHTML("beforeend", button("Fix Data", "fix-data", "secondary restore-button full"));
         } else notice("Thao tác chưa hoàn tất", result.error);
         return;
       }
@@ -1191,7 +1247,7 @@
         if (event === "apply" && applied?.image) {
           const id = applied.id || applied.name;
           usedMaps = [{ id, name: applied.name, image: applied.image, category: applied.category, bundleId: applied.bundleId, passId: applied.passId }, ...usedMaps.filter(item => item.id !== id)].slice(0, 10);
-          localStorage.setItem("sence.2.3.2.usedMaps", JSON.stringify(usedMaps));
+          localStorage.setItem("sence.2.3.3.usedMaps", JSON.stringify(usedMaps));
         }
         if (dialog.open) dialog.close();
         go("home");

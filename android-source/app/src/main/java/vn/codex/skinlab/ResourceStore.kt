@@ -88,13 +88,13 @@ internal object ResourceInstaller {
             runCatching { if (store.exists(renamed)) store.delete(renamed) }
         }
     }
-    private val backupName = Regex("Resources[1-9][0-9]*")
+    private val backupName = Regex("(?:Resources|Extra)[1-9][0-9]*")
     fun deleteBackups(store: ResourceStore): Int {
         val backups = store.list("").filter { it.second && backupName.matches(it.first) }
         backups.forEach { store.delete(it.first) }
         return backups.size
     }
-    fun install(store: ResourceStore, input: InputStream, replace: Boolean, phase: (String) -> Unit = {}, workDirectory: File = File(System.getProperty("java.io.tmpdir") ?: ".")) {
+    fun install(store: ResourceStore, input: InputStream, replace: Boolean, phase: (String) -> Unit = {}, workDirectory: File = File(System.getProperty("java.io.tmpdir") ?: "."), rootFolder: String = "Resources", requiredVersion: String = "1.64.1") {
         val work = File.createTempFile("sence-resources-", ".tmp", workDirectory)
         check(work.delete() && work.mkdir()) { "Không tạo được bộ nhớ tạm riêng." }
         val extracted = File(work, "extracted").apply { check(mkdir()) }
@@ -130,7 +130,7 @@ internal object ResourceInstaller {
             ZipInputStream(input).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val name = entry.name.removePrefix("Resources/").trimEnd('/')
+                    val name = entry.name.removePrefix("$rootFolder/").trimEnd('/')
                     if (name.isEmpty() && entry.isDirectory) { zip.closeEntry(); continue }
                     require(name.isNotEmpty() && !name.startsWith('/') && !name.contains('\\') && !name.contains(':') && name.none { it.isISOControl() } && name.split('/').none { it.isEmpty() || it == "." || it == ".." } && names.add(name)) { "Đường dẫn trong ZIP không hợp lệ hoặc trùng lặp." }
                     require(names.size <= 100000) { "ZIP chứa quá nhiều mục." }
@@ -157,22 +157,23 @@ internal object ResourceInstaller {
                     zip.closeEntry()
                 }
             }
-            require(requiredDirectories.contains("1.64.1")) { "ZIP phải chứa Resources/1.64.1 hoặc 1.64.1 ở thư mục gốc." }
+            require(requiredDirectories.contains(requiredVersion)) { "ZIP phải chứa $rootFolder/$requiredVersion hoặc $requiredVersion ở thư mục gốc." }
             phase(if (replace) "Đang cập nhật tài nguyên…" else "Đang áp dụng tài nguyên…")
-            if (replace && store.exists("Resources")) {
-                val largest = store.list("").mapNotNull { if (it.second && backupName.matches(it.first)) it.first.removePrefix("Resources").toLongOrNull() else null }.maxOrNull() ?: 0
+            if (replace && store.exists(rootFolder)) {
+                val rootBackup = Regex("${Regex.escape(rootFolder)}[1-9][0-9]*")
+                val largest = store.list("").mapNotNull { if (it.second && rootBackup.matches(it.first)) it.first.removePrefix(rootFolder).toLongOrNull() else null }.maxOrNull() ?: 0
                 check(largest < Long.MAX_VALUE)
-                val nextBackup = "Resources${largest + 1}"
+                val nextBackup = "$rootFolder${largest + 1}"
                 backup = nextBackup
-                store.rename("Resources", nextBackup)
+                store.rename(rootFolder, nextBackup)
             }
             started = true
-            ensureDirectory("Resources")
+            ensureDirectory(rootFolder)
             for (directory in requiredDirectories.sortedBy { it.count { char -> char == '/' } }) {
-                ensureDirectory("Resources/$directory")
+                ensureDirectory("$rootFolder/$directory")
             }
             for ((name, file) in payload) {
-                val target = "Resources/$name"
+                val target = "$rootFolder/$name"
                 ensureDirectory(target.substringBeforeLast('/'))
                 if (!replace) {
                     val snapshot = if (store.exists(target)) File(snapshots, name).apply {
@@ -186,7 +187,7 @@ internal object ResourceInstaller {
             phase("Đang kiểm tra đầy đủ thư mục…")
             val verifiedParents = mutableMapOf<String, List<Pair<String, Boolean>>>()
             for (directory in requiredDirectories) {
-                val path = "Resources/$directory"
+                val path = "$rootFolder/$directory"
                 val parent = path.substringBeforeLast('/')
                 val children = verifiedParents.getOrPut(parent) { store.list(parent) }
                 check(children.any { it.first == path.substringAfterLast('/') && it.second }) { "Thiếu thư mục sau khi cập nhật: $directory" }
@@ -198,11 +199,11 @@ internal object ResourceInstaller {
                     if (replace) {
                         val existingBackup = backup?.takeIf { store.exists(it) }
                         if (existingBackup != null) {
-                            if (store.exists("Resources")) store.delete("Resources")
-                            store.rename(existingBackup, "Resources")
+                            if (store.exists(rootFolder)) store.delete(rootFolder)
+                            store.rename(existingBackup, rootFolder)
                         } else if (backup == null && started) {
-                            if (store.exists("Resources")) store.delete("Resources")
-                        } else check(store.exists("Resources")) { "Chưa xác định được tài nguyên cũ sau khi mất kết nối." }
+                            if (store.exists(rootFolder)) store.delete(rootFolder)
+                        } else check(store.exists(rootFolder)) { "Chưa xác định được tài nguyên cũ sau khi mất kết nối." }
                     } else {
                         for ((path, snapshot) in changes.asReversed()) {
                             if (snapshot == null) { if (store.exists(path)) store.delete(path) } else put(path, snapshot)
@@ -210,7 +211,7 @@ internal object ResourceInstaller {
                         for (directory in createdDirectories.asReversed()) if (store.exists(directory)) store.delete(directory)
                     }
                 }
-                if (recovered.isFailure) { retain = true; error("Thao tác thất bại và chưa khôi phục hết. Bản sao Resources nằm tại ${backup ?: work.path}. Lỗi ban đầu: ${failure.message}") }
+                if (recovered.isFailure) { retain = true; error("Thao tác thất bại và chưa khôi phục hết. Bản sao $rootFolder nằm tại ${backup ?: work.path}. Lỗi ban đầu: ${failure.message}") }
             }
             throw failure
         } finally {

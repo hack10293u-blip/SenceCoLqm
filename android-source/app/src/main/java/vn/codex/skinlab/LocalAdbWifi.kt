@@ -328,24 +328,24 @@ internal class LocalAdbWifi(
                 mkdir -p "\$stage"
                 unzip -t "\$archive" >/dev/null
                 unzip -q "\$archive" -d "\$stage"
-                if [ -d "\$stage/Resources/1.64.1" ]; then
-                    payload="\$stage/Resources"
-                elif [ -d "\$stage/1.64.1" ]; then
+                if [ -d "\$stage/Extra/2022.V3" ]; then
+                    payload="\$stage/Extra"
+                elif [ -d "\$stage/2022.V3" ]; then
                     payload="\$stage"
                 else
-                    echo 'ZIP không chứa Resources/1.64.1'
+                    echo 'ZIP không chứa Extra/2022.V3'
                     exit 31
                 fi
                 parent=${'$'}(dirname "\$archive")
                 backup_index=1
-                while [ -e "${'$'}parent/Resources${'$'}backup_index" ]; do backup_index=${'$'}((backup_index + 1)); done
-                backup="${'$'}parent/Resources${'$'}backup_index"
-                if [ -e "${'$'}parent/Resources" ]; then mv "${'$'}parent/Resources" "${'$'}backup"; fi
-                if ! mv "${'$'}payload" "${'$'}parent/Resources"; then
-                    [ -e "${'$'}backup" ] && mv "${'$'}backup" "${'$'}parent/Resources"
+                while [ -e "${'$'}parent/Extra${'$'}backup_index" ]; do backup_index=${'$'}((backup_index + 1)); done
+                backup="${'$'}parent/Extra${'$'}backup_index"
+                if [ -e "${'$'}parent/Extra" ]; then mv "${'$'}parent/Extra" "${'$'}backup"; fi
+                if ! mv "${'$'}payload" "${'$'}parent/Extra"; then
+                    [ -e "${'$'}backup" ] && mv "${'$'}backup" "${'$'}parent/Extra"
                     exit 32
                 fi
-                [ -d "${'$'}parent/Resources/1.64.1" ]
+                [ -d "${'$'}parent/Extra/2022.V3" ]
             """.trimIndent()
             val result = wire.command(script)
             check(result.exitCode == 0) { "ADB chưa giải nén xong Resources: ${result.output.take(300)}" }
