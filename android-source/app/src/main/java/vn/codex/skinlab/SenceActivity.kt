@@ -518,7 +518,10 @@ class SenceActivity : ComponentActivity() {
         @JavascriptInterface fun adbSettings() = runOnUiThread {
             openAdbSettingsOutside()
         }
-        @JavascriptInterface fun adbConnect() = runOnUiThread { if (adbStarted) adbWifi.connect() }
+        @JavascriptInterface fun adbConnect() = runOnUiThread {
+            adbStarted = true
+            adbWifi.connect()
+        }
         @JavascriptInterface fun adbPair(code: String, port: String) = runOnUiThread { if (adbStarted) adbWifi.pair(code, port) }
         @JavascriptInterface fun adbNotificationSettings() = runOnUiThread {
             runCatching { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -888,9 +891,11 @@ class SenceActivity : ComponentActivity() {
         val saf1Ready = safRootStore()?.let { probeResourceWrite(it) } == true || safPermission("saf1") != null || (legacySaf != null && DocumentsContract.isTreeUri(legacySaf))
         val saf2Ready = safPermission("saf2") != null || (legacySaf != null && !DocumentsContract.isTreeUri(legacySaf))
         val directReady = directWritable()
+        val inAppShizukuConnected = adbStarted && !adbWifi.ldPlayerMode && adbWifi.isConnected()
+        val inAppShizukuReady = adbReady && !adbWifi.ldPlayerMode
         val methods = listOf(
-            Triple("Shizuku", shizukuReady, shizukuConnected()),
-            Triple("ADB WiFi", adbReady && !adbWifi.ldPlayerMode, adbStarted && !adbWifi.ldPlayerMode && adbWifi.isConnected()),
+            Triple("Shizuku", shizukuReady || inAppShizukuReady, shizukuConnected() || inAppShizukuConnected),
+            Triple("ADB WiFi", inAppShizukuReady, inAppShizukuConnected),
             Triple("SAF V1", saf1Ready, saf1Ready), Triple("SAF V2", saf2Ready, saf2Ready),
             Triple("LDPlayer trực tiếp", directReady, directReady),
         )
@@ -1083,7 +1088,7 @@ class SenceActivity : ComponentActivity() {
 
     private fun restoreOriginalMap(): JSONObject {
         val target = writableTarget() ?: error("Chưa có quyền gỡ map. Hãy cấp quyền bộ nhớ.")
-        if (target == directTarget || target == shizukuTarget) {
+        if (target == directTarget || target == shizukuTarget || target == adbTarget) {
             val original = File.createTempFile("original-map-", ".bundle", cacheDir)
             val previous = File.createTempFile("before-map-restore-", ".bundle", filesDir)
             var retainPrevious = false

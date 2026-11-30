@@ -355,15 +355,15 @@ internal class LocalAdbWifi(
             runCatching { wire.command("rm -rf $qArchive $qStage") }
         }
     }
-    @Synchronized fun canWrite(): Boolean = isConnected() && runCatching { probeResourceWrite(resourceStore()) }.getOrDefault(false)
-    fun mapExists(): Boolean = resourceStore().exists(MAP_RELATIVE)
-    fun removeMap() { val store = resourceStore(); if (store.exists(MAP_RELATIVE)) store.delete(MAP_RELATIVE); check(!store.exists(MAP_RELATIVE)) }
+    @Synchronized fun canWrite(): Boolean = isConnected() && runCatching { probeResourceWrite(resourceStore(), LDPLAYER_MAP_RELATIVE) }.getOrDefault(false)
+    fun mapExists(): Boolean = resourceStore().exists(LDPLAYER_MAP_RELATIVE)
+    fun removeMap() { val store = resourceStore(); if (store.exists(LDPLAYER_MAP_RELATIVE)) store.delete(LDPLAYER_MAP_RELATIVE); check(!store.exists(LDPLAYER_MAP_RELATIVE)) }
 
-    fun readMap(): InputStream = resourceStore().read(MAP_RELATIVE)
+    fun readMap(): InputStream = resourceStore().read(LDPLAYER_MAP_RELATIVE)
 
     @Synchronized fun writeMap(file: File) {
         check(isConnected()) { "Hãy kết nối ADB WiFi." }
-        file.inputStream().use { resourceStore().write(MAP_RELATIVE, it) }
+        file.inputStream().use { resourceStore().write(LDPLAYER_MAP_RELATIVE, it) }
     }
 
     private fun showPairNotification(message: String, replyEnabled: Boolean = true): Boolean {

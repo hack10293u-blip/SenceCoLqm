@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101017">
-  <title>SenceLab 2.3.3</title>
+  <title>SenceLab 2.3.4</title>
   <style>
     :root {
       color-scheme: dark;
@@ -441,7 +441,7 @@
     let cacheBytes = 0;
     const cacheLabel = () => (cacheBytes / 1048576).toFixed(1) + " MB";
     let historyCollapsed = false;
-    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
+    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
     const app = {
       page: "home", origins: {}, mode: "", pack: null, bundles: [], pending: null,
       query: "", feedback: "", dark: false, admin: false
@@ -540,6 +540,16 @@
         (!entries.length && !driveStatus ? '<p class="muted">Không tìm thấy map phù hợp.</p>' : '') +
         button("Làm mới danh mục", "drive-refresh", "secondary full");
     }
+    function catalogHistory() {
+      if (!usedMaps.length) return '';
+      return '<section class="catalog-history"><h2>Lịch sử dùng</h2><div class="hot-list">' +
+        usedMaps.map((item, index) => {
+          const pack = [...driveEntries, ...skinEntries].find(entry => entry.id === item.id) || item;
+          return '<button class="card pack-tile" data-action="history-pack-' + index + '">' +
+            (pack.image ? '<img src="' + escapeText(pack.image) + '" alt="" loading="lazy">' : '<span class="history-placeholder">' + icon('map') + '</span>') +
+            '<strong>' + escapeText(pack.name) + '</strong></button>';
+        }).join('') + '</div></section>';
+    }
     const screens = {
       home: () => '<div class="greeting"><p>Chào bạn 👋</p><h1>Chúc bạn một ngày tốt lành.</h1></div>' +
         '<section class="cover">' + (app.pack?.image ? '<img src="' + app.pack.image + '" alt="">' : "") +
@@ -549,15 +559,11 @@
         '<h2>Trạng thái</h2><div id="home-permissions">' + homePermissions() + '</div>' +
         '<section aria-labelledby="hot-title"><h2 id="hot-title">HOT</h2><div id="hot-results" aria-live="polite">' +
         hotRanking() + '</div></section>',
-      catalog: () => '<h1>Kho</h1><div class="catalog-subtitle"><p class="intro">Khám phá map cờ và mod skin.</p>' + button('Lịch Sử','catalog-history','history-text') + '</div>' +
+      catalog: () => title("Kho", "Khám phá map cờ và mod skin.") +
         '<div class="import-kind-tabs" role="group" aria-label="Danh mục kho">' + ['Map cờ','Mod skin'].map((kind,i) => '<button class="import-kind kind-' + (i === 0 ? 1 : 2) + (catalogKind === kind ? ' selected' : '') + '" data-action="catalog-kind-' + i + '" aria-pressed="' + (catalogKind === kind) + '">' + kind + '</button>').join('') + '</div>' +
-        (catalogKind === 'Map cờ' ? '<input class="search" id="search" type="search" aria-label="Tìm tên map" placeholder="Tìm tên map" value="' + escapeText(app.query) + '">'  : '') +
+        (catalogKind === 'Map cờ' ? '<input class="search" id="search" type="search" aria-label="Tìm tên map" placeholder="Tìm tên map" value="' + escapeText(app.query) + '">' : '') +
+        catalogHistory() +
         '<div id="drive-results">' + driveCatalog() + '</div>',
-      history: () => title('Lịch sử dùng', 'Chọn nội dung đã dùng để áp dụng lại.') +
-        (usedMaps.length ? '<div class="pack-grid">' + usedMaps.map((item,index) => {
-          const pack = [...driveEntries, ...skinEntries].find(entry => entry.id === item.id) || item;
-          return '<button class="card pack-tile" data-action="history-pack-' + index + '">' + (pack.image ? '<img src="' + escapeText(pack.image) + '" alt="" loading="lazy">' : '<span class="history-placeholder">' + icon('map') + '</span>') + '<strong>' + escapeText(pack.name) + '</strong></button>';
-        }).join('') + '</div>' : '<p class="muted">Chưa có lịch sử sử dụng.</p>'),
       import: () => title("Nhập", "Chọn loại tệp, nhập và đặt tên để lưu vào danh sách.") +
         '<div class="import-kind-tabs" role="group" aria-label="Loại tệp">' + ['Map 5v5','Map cờ','Skin'].map((kind,i) => '<button class="import-kind kind-' + i + (kind === importKind ? ' selected' : '') + '" data-action="import-demo-kind-' + i + '" aria-pressed="' + (kind === importKind) + '">' + kind + '</button>').join('') + '</div>' +
         '<div class="import-tools">' + button('Nhập', 'import-demo-pick', 'primary') + '<select id="import-route" class="import-route" aria-label="Đường dẫn áp dụng"><option value="garena"' + (importRoute === "garena" ? " selected" : "") + '>Liên Quân · garena</option><option value="memecheat"' + (importRoute === "memecheat" ? " selected" : "") + '>Liên Quân · memecheat</option></select>' + button('Chọn Z', 'import-demo-choose-z', 'primary', true) + '</div>' +
@@ -592,7 +598,7 @@
           button(icon("link") + '<span>Ghép nối</span>', "shizuku-pair", "secondary full") +
           button(icon("settings") + '<span>Tùy chọn nhà phát triển</span>', "shizuku-dev", "secondary full") +
           button(icon("play") + '<span>Bắt đầu</span>', "shizuku-start", "primary full") +
-          '</div></section>';
+          '</div></section>' + (adbSetupState?.message ? '<p id="adb-status" class="muted" role="status">' + escapeText(adbSetupState.message) + '</p>' : '');
       },
       pairing: () => '<div class="card pair-banner">' + icon("alert") + '<p>Một thông báo từ Shizuku sẽ giúp bạn hoàn thành việc ghép nối.</p></div>' +
         '<div class="card pair-banner warn">' + icon("alert") + '<div><p>Người dùng MIUI có thể cần chuyển kiểu thông báo sang "Android" từ "Thông báo" - "Bóng thông báo" trong cài đặt hệ thống.</p><p>Nếu không, bạn có thể không nhập được mã ghép nối từ thông báo.</p></div></div>' +
@@ -603,11 +609,11 @@
         '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.3.3</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.3.4</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.3.3 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.3.4 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
         group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
           row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
@@ -836,12 +842,13 @@
           native.requestMemory("ADB WiFi");
           break;
         case "shizuku-dev":
-          native.openAdbSettings();
+          native.adbSettings();
           break;
         case "shizuku-start":
           awaitingMemory = true;
           app.mode = "Shizuku";
-          native.requestMemory("Shizuku");
+          native.adbConnect();
+          if (native.isShizukuRunning?.()) native.requestMemory("Shizuku");
           break;
         case "saf-zarchiver":
           app.mode = "SAF V2";
@@ -1139,10 +1146,10 @@
         return;
       }
       if (event === "adb") {
-        const status = dialog.querySelector("#adb-status");
-        if (dialog.open && status) status.textContent = result.message;
+        const status = dialog.querySelector("#adb-status") || screen.querySelector("#adb-status");
+        if (status) status.textContent = result.message;
         if (result.message.includes("đã kết nối")) {
-          if (dialog.open && status) dialog.close();
+          if (dialog.open && dialog.querySelector("#adb-status")) dialog.close();
           native.checkMemory();
         }
         return;
@@ -1247,7 +1254,7 @@
         if (event === "apply" && applied?.image) {
           const id = applied.id || applied.name;
           usedMaps = [{ id, name: applied.name, image: applied.image, category: applied.category, bundleId: applied.bundleId, passId: applied.passId }, ...usedMaps.filter(item => item.id !== id)].slice(0, 10);
-          localStorage.setItem("sence.2.3.3.usedMaps", JSON.stringify(usedMaps));
+          localStorage.setItem("sence.2.3.4.usedMaps", JSON.stringify(usedMaps));
         }
         if (dialog.open) dialog.close();
         go("home");
