@@ -386,15 +386,87 @@ class SenceActivity : ComponentActivity() {
             val file = bundleFile(id)
             val category = bundleCategories.getString(id, "Map cờ") ?: "Map cờ"
             val root = importRouteRoot(route)
-            if (category == "Map cờ") validateBundle(file) else validateResourceZip(file)
-            operationPhase("Đang áp dụng tệp đã nhập…")
-            try {
-                val store = DiskResources(root)
-                applyImportedDirect(store, file, category, cacheDir, ::operationPhase)
-            } catch (failure: Exception) {
-                throw IllegalStateException("Chưa ghi được vào thư mục đã chọn. Android phải cho phép ghi thực tế tại đường dẫn này. " + (failure.message ?: ""), failure)
+            val adb = adbStarted && adbWifi.isConnected()
+            val service = if (!adb && route == "garena") mapService?.takeIf { shizukuConnected() } else null
+            val store = when {
+                adb -> adbWifi.resourceStore(root.path)
+                service != null -> null
+                legacyDiskAvailable() -> DiskResources(root)
+                else -> return@task JSONObject()
+                    .put("error", "Tab Nhập cần kết nối Shizuku để ghi tệp.")
+                    .put("permissionAction", "access")
             }
-            JSONObject().put("message", "Đã áp dụng và xác minh tệp tại đường dẫn đã chọn.").put("route", route)
+            if (category == "Map cờ") {
+                validateBundle(file)
+                val canWriteExtra = if (store != null) {
+                    runCatching { probeResourceWrite(store, LDPLAYER_MAP_RELATIVE) }.getOrDefault(false)
+                } else {
+                    runCatching { service!!.canWrite() }.getOrDefault(false)
+                }
+                if (!canWriteExtra) return@task JSONObject()
+                    .put("error", "Chưa có quyền ghi ở thư mục Extra. Hãy bấm Fix Data sau khi đóng trò chơi.")
+                    .put("permissionAction", "fix-data")
+                operationPhase("Đang ghi tệp map đã nhập…")
+                if (store != null) {
+                    file.inputStream().use { store.write(LDPLAYER_MAP_RELATIVE, it) }
+                    check(fileHash(file) == store.read(LDPLAYER_MAP_RELATIVE).use(::digest).toHex()) { "Tệp map sau khi ghi không khớp." }
+                } else {
+                    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.replace(it) }
+                    val actual = ParcelFileDescriptor.AutoCloseInputStream(service!!.openOriginal()).use(::digest).toHex()
+                    check(fileHash(file) == actual) { "Tệp map sau khi ghi không khớp." }
+                }
+                return@task JSONObject().put("message", "Đã ghi và xác minh tệp map tại đường dẫn đã chọn.").put("route", route)
+            }
+
+            // Skin / Map 5v5: kiểm tra quyền ghi ở Resources, nếu thiếu hiện Fix Resources;
+            // giải nén và ghi đè đầy đủ tất cả tệp trong ZIP (không thiếu tệp nào, không sao lưu bản gốc).
+            validateResourceZip(file)
+            val canWriteResources = if (store != null) {
+                runCatching { probeResourceWrite(store, SKIN_FILES.first()) }.getOrDefault(false)
+            } else {
+                runCatching { service!!.resourceExists("Resources/1.64.1") || service.resourceExists(SKIN_FILES.first()) }.getOrDefault(false)
+            }
+            if (!canWriteResources) return@task JSONObject()
+                .put("error", "Chưa có quyền ghi hoặc thiếu thư mục Resources. Hãy bấm Fix Resources sau khi đóng trò chơi.")
+                .put("permissionAction", "fix-resources")
+
+            operationPhase("Đang giải nén và ghi đè vào Resources…")
+            var totalEntries = 0
+            var writtenCount = 0
+            java.util.zip.ZipInputStream(file.inputStream().buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory) {
+                        val norm = entry.name.replace('\\', '/').trimStart('/')
+                        val rel = if (norm.startsWith("Resources/", ignoreCase = true)) {
+                            "Resources/" + norm.substring("Resources/".length)
+                        } else {
+                            "Resources/$norm"
+                        }
+                        totalEntries++
+                        val temp = File.createTempFile("import-part-", ".bytes", cacheDir)
+                        try {
+                            temp.outputStream().use { out -> copyLimited(zip, out) }
+                            val expected = fileHash(temp)
+                            if (store != null) {
+                                temp.inputStream().use { store.write(rel, it) }
+                                val actual = store.read(rel).use(::digest).toHex()
+                                check(expected == actual) { "Tệp sau khi ghi không khớp: $rel" }
+                            } else {
+                                ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.writeResource(rel, it) }
+                                val actual = ParcelFileDescriptor.AutoCloseInputStream(service!!.readResource(rel)).use(::digest).toHex()
+                                check(expected == actual) { "Tệp sau khi ghi không khớp: $rel" }
+                            }
+                            writtenCount++
+                        } finally {
+                            temp.delete()
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            require(totalEntries > 0 && writtenCount == totalEntries) { "Gói ZIP trống hoặc thiếu tệp ($writtenCount/$totalEntries)." }
+            JSONObject().put("message", "Đã giải nén, ghi đè và xác minh đủ $writtenCount/$totalEntries tệp vào Resources.").put("route", route)
         }
 
         @JavascriptInterface fun applyMap(data: String) = task("apply") {
@@ -1405,7 +1477,7 @@ class SenceActivity : ComponentActivity() {
                     it.optString("browser_download_url").startsWith("https://github.com/hack10293u-blip/SenceCoLqm/releases/download/")
             }
             return JSONObject()
-                .put("message", if (apk == null) "Có bản $tag, nhưng release chưa đính kèm APK." else "Có bản $tag.")
+                .put("message", if (apk == null) "Có bản $tag, nhưng release chưa đính kèm APK." else "Có bản $tag. Nếu cập nhật không thành công thì xóa SenceLab cũ cài lại.")
                 .put("url", apk?.optString("browser_download_url"))
         } finally {
             connection.disconnect()

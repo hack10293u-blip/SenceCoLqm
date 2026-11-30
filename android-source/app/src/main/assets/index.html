@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101017">
-  <title>SenceLab 2.4.0</title>
+  <title>SenceLab 2.4.1</title>
   <style>
     :root {
       color-scheme: dark;
@@ -442,7 +442,7 @@
     let cacheBytes = 0;
     const cacheLabel = () => (cacheBytes / 1048576).toFixed(1) + " MB";
     let historyCollapsed = false;
-    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.4.0.usedMaps") || localStorage.getItem("sence.2.3.9.usedMaps") || localStorage.getItem("sence.2.3.8.usedMaps") || localStorage.getItem("sence.2.3.7.usedMaps") || localStorage.getItem("sence.2.3.6.usedMaps") || localStorage.getItem("sence.2.3.5.usedMaps") || localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
+    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.4.1.usedMaps") || localStorage.getItem("sence.2.4.0.usedMaps") || localStorage.getItem("sence.2.3.9.usedMaps") || localStorage.getItem("sence.2.3.8.usedMaps") || localStorage.getItem("sence.2.3.7.usedMaps") || localStorage.getItem("sence.2.3.6.usedMaps") || localStorage.getItem("sence.2.3.5.usedMaps") || localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
     const app = {
       page: "home", origins: {}, mode: "", pack: null, bundles: [], pending: null,
       query: "", feedback: "", dark: false, admin: false
@@ -610,11 +610,11 @@
         '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.4.0</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.4.1</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.4.0 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.4.1 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
         group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
           row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
@@ -839,10 +839,6 @@
           dialog.close();
           go("home");
           break;
-        case "startup-hide-2h":
-          try { localStorage.setItem("sence.startupNoticeHideUntil", String(Date.now() + 2 * 60 * 60 * 1000)); } catch {}
-          dialog.close();
-          break;
         case "shizuku-guide":
           notice("Hướng dẫn từng bước", "1. Mở Tùy chọn nhà phát triển trên thiết bị.\n2. Bật Gỡ lỗi không dây.\n3. Bấm Ghép nối và nhập mã ghép đôi.\n4. Quay lại bấm Bắt đầu để kết nối Shizuku.");
           break;
@@ -1048,7 +1044,7 @@
       pendingUpdate = null;
       releaseUrl = update.url;
       dialog.innerHTML = '<h2 id="dialog-title">Có phiên bản mới</h2><p>' + escapeText(update.message) +
-        ' Bạn có muốn cập nhật ngay?</p><div class="dialog-actions">' + button("Để sau", "close", "secondary") +
+        ' Bạn có muốn cập nhật ngay? Nếu cập nhật không thành công thì xóa SenceLab cũ cài lại.</p><div class="dialog-actions">' + button("Để sau", "close", "secondary") +
         button("Cập nhật", "release-download") + '</div>';
       dialog.showModal();
     }
@@ -1095,7 +1091,13 @@
       if (!dialog.open) dialog.showModal();
     }
     window.senceResult = (event, result) => {
-      if(event==='import-applied'){ notice(result.error ? 'Chưa áp dụng được' : 'Đã áp dụng',result.message || result.error); return; }
+      if (event === 'import-applied') {
+        notice(result.error ? 'Chưa áp dụng được' : 'Đã áp dụng', result.message || result.error);
+        if (result.error && result.permissionAction) {
+          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "fix-resources" ? "Fix Resources" : "Fix Data", result.permissionAction, "secondary full"));
+        }
+        return;
+      }
       if (event === 'skin-remove') {
         if (!result.error) { app.skinActive = false; render(); }
         notice(result.error ? 'Chưa khôi phục được skin gốc' : 'Đã khôi phục skin gốc', result.message || result.error);
@@ -1288,7 +1290,7 @@
         if (event === "apply" && applied?.image) {
           const id = applied.id || applied.name;
           usedMaps = [{ id, name: applied.name, image: applied.image, category: applied.category, bundleId: applied.bundleId, passId: applied.passId }, ...usedMaps.filter(item => item.id !== id)].slice(0, 10);
-          localStorage.setItem("sence.2.4.0.usedMaps", JSON.stringify(usedMaps));
+          localStorage.setItem("sence.2.4.1.usedMaps", JSON.stringify(usedMaps));
         }
         if (dialog.open) dialog.close();
         go("home");
@@ -1299,17 +1301,7 @@
     };
     nav.innerHTML = tabs.map(([page, label, glyph]) =>
       '<button data-action="tab-' + page + '"><span>' + icon(glyph) + '</span><span>' + label + '</span></button>').join("");
-    function showStartupNotice() {
-      let hideUntil = 0;
-      try { hideUntil = Number(localStorage.getItem("sence.startupNoticeHideUntil") || 0); } catch {}
-      if (hideUntil > Date.now() || dialog.open) return;
-      dialog.innerHTML = '<h2 id="dialog-title">Thông báo</h2>' +
-        '<p>AI ĐÃ TỪNG SỬ DỤNG APP ĐỂ MOD TRÊN ĐIỆN THOẠI VUI LÒNG XÓA GAME TẢI LẠI ĐỂ TRÁNH BỊ LỖI RESET MOD!!!</p>' +
-        '<div class="dialog-actions">' + button("Ẩn trong 2 giờ", "startup-hide-2h", "secondary") + button("OK", "close") + '</div>';
-      dialog.showModal();
-    }
     render();
-    showStartupNotice();
     native.checkMemory();
     native.autoVersion();
     native.loadSkins();

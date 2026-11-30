@@ -263,11 +263,11 @@ internal class LocalAdbWifi(
         }
     } }
 
-    fun resourceStore(): ResourceStore {
+    fun resourceStore(basePath: String = GAME_FILES): ResourceStore {
         check(isConnected()) { "Hãy kết nối ADB trước." }
         fun full(relative: String): String {
             require(relative.split('/').none { it == ".." || it == "." } && !relative.startsWith('/') && relative.none { it.isISOControl() })
-            return "$GAME_FILES/$relative"
+            return "$basePath/$relative"
         }
         fun quoted(relative: String) = "'" + full(relative).replace("'", "'\\''") + "'"
         fun checked(script: String): String {
