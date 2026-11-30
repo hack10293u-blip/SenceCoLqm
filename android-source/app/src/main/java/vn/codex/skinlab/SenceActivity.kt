@@ -1088,7 +1088,7 @@ class SenceActivity : ComponentActivity() {
 
     private fun restoreOriginalMap(): JSONObject {
         val target = writableTarget() ?: error("Chưa có quyền gỡ map. Hãy cấp quyền bộ nhớ.")
-        if (target == directTarget || target == shizukuTarget || target == adbTarget) {
+        if (target != safTreeTarget) {
             val original = File.createTempFile("original-map-", ".bundle", cacheDir)
             val previous = File.createTempFile("before-map-restore-", ".bundle", filesDir)
             var retainPrevious = false

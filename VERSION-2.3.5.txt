@@ -1,0 +1,5 @@
+SenceLab 2.3.5 (68), nền 2.3.4.
+
+- Sửa lỗi không mở được trang Shizuku · SenceLab (khai báo biến adbSetupMessage).
+- Gỡ map hỗ trợ thêm quyền Chọn tệp bằng ZArchiver (tải bản gốc từ Drive về ghi đè và xác minh SHA-256).
+- Thêm bảng thông báo khi mới vào app (nút Ẩn trong 2 giờ và OK).
