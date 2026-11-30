@@ -417,9 +417,10 @@ class SenceActivity : ComponentActivity() {
         }
 
         @JavascriptInterface fun requestMemory(mode: String) = runOnUiThread {
-            val enabled = state.getStringSet("enabledMethods", emptySet()).orEmpty().toMutableSet().apply { add(mode) }
+            val storedMode = if (mode == "ADB WiFi") "Shizuku" else mode
+            val enabled = state.getStringSet("enabledMethods", emptySet()).orEmpty().toMutableSet().apply { add(storedMode) }
             state.edit().putStringSet("enabledMethods", enabled).apply()
-            state.edit().putString("selectedPermission", mode).apply()
+            state.edit().putString("selectedPermission", storedMode).apply()
             when (mode) {
                 "Shizuku" -> requestShizuku()
                 "LDPlayer trực tiếp" -> {
@@ -451,49 +452,47 @@ class SenceActivity : ComponentActivity() {
         @JavascriptInterface fun checkMemory() = checkPermissionState()
         @JavascriptInterface fun fixFolder() = runOnUiThread { chooseFixFolder.launch(null) }
         @JavascriptInterface fun fixData() = task("fix-data") {
-            val service = mapService?.takeIf { shizukuConnected() }
-            val adb = adbStarted && adbWifi.isConnected()
-            val direct = legacyDiskAvailable()
-            val tree = state.getString("fixTree", null)?.let(Uri::parse)?.takeIf { uri ->
-                contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && it.isWritePermission }
-            }
-            if (service == null && !adb && !direct && tree == null) return@task JSONObject()
-                .put("error", "Fix Data qua SAF cần quyền cho thư mục files, để đổi tên Resources và giải nén dữ liệu.")
-                .put("needsFolder", true)
-            val item = driveList("1TzGAJ018zKwUQx375uJIPH9RGqdrSLu9")
-                .singleOrNull { !it.folder && it.name.equals("Extra.zip", true) }
-                ?: error("Chưa lấy được dữ liệu tài nguyên. Vui lòng thử lại sau.")
-            val archive = File.createTempFile("resources-", ".zip", cacheDir)
-            try {
-                driveFile(item.id) { input -> archive.outputStream().use { copyLimited(input, it, 4L * 1024 * 1024 * 1024) } }
-                validateResourceZip(archive, rootFolder = "Extra", requiredVersion = "2022.V3")
-                operationPhase("Đang cập nhật tài nguyên…")
-                when {
-                    direct -> archive.inputStream().use { ResourceInstaller.install(DiskResources(File(LDPLAYER_FILES)), it, true, ::operationPhase, cacheDir, rootFolder = "Extra", requiredVersion = "2022.V3") }
-                    service != null -> ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY).use { service.fixData(it) }
-                    adb -> adbWifi.fixData(archive)
-                    else -> archive.inputStream().use { ResourceInstaller.install(SafResources(contentResolver, checkNotNull(tree)), it, true, ::operationPhase, cacheDir, rootFolder = "Extra", requiredVersion = "2022.V3") }
-                }
-                state.edit().putString("fixedResourcesVersion", "2022.V3").putLong("resourcesFixedAt", System.currentTimeMillis()).putBoolean("skinChessActive", false).remove("pack").remove("uri").remove("installedHash").commit()
-                JSONObject().put("skinActive", false).put("message", "Đã làm mới tài nguyên. Bạn có thể kiểm tra quyền và áp dụng map.")
-            } finally { archive.delete() }
+            fixGameFolder(
+                rootFolder = "Extra",
+                requiredVersion = "2022.V3",
+                zipName = "Extra.zip",
+                doneMessage = "Đã làm mới tài nguyên. Bạn có thể kiểm tra quyền và áp dụng map.",
+                resetSkin = true
+            )
+        }
+        @JavascriptInterface fun fixResources() = task("fix-resources") {
+            fixGameFolder(
+                rootFolder = "Resources",
+                requiredVersion = "1.64.1",
+                zipName = "Resources.zip",
+                doneMessage = "Đã làm mới Resources. Bạn có thể áp dụng lại SkinChess.",
+                resetSkin = true
+            )
         }
         @JavascriptInterface fun disableDebugging() = task("debug-disabled") {
-            when {
-                shizukuConnected() -> checkNotNull(mapService).disableDebugging()
-                adbStarted && adbWifi.isConnected() -> adbWifi.disableDebugging()
-                else -> error("Cần kết nối ADB WiFi hoặc Shizuku để tắt gỡ lỗi tự động.")
+            val hasShizuku = shizukuConnected()
+            val hasAdb = adbStarted && adbWifi.isConnected()
+            check(hasShizuku || hasAdb) { "Cần kết nối ADB WiFi hoặc Shizuku để tắt gỡ lỗi tự động." }
+            fun triggerShutdown() {
+                if (hasShizuku) runCatching { checkNotNull(mapService).disableDebugging() }
+                if (adbStarted && adbWifi.isConnected()) runCatching { adbWifi.disableDebugging() }
             }
+            triggerShutdown()
             fun value(key: String) = runCatching { Settings.Global.getInt(contentResolver, key, -1) }.getOrDefault(-1)
             var wireless: Int
             var usb: Int
             var developer: Int
+            var retried = false
             val deadline = android.os.SystemClock.elapsedRealtime() + 6000
             do {
                 wireless = value("adb_wifi_enabled")
                 usb = value(Settings.Global.ADB_ENABLED)
                 developer = value(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)
                 if (wireless == 0 && usb == 0 && developer == 0) break
+                if (!retried && android.os.SystemClock.elapsedRealtime() + 3500 < deadline) {
+                    retried = true
+                    triggerShutdown()
+                }
                 Thread.sleep(300)
             } while (android.os.SystemClock.elapsedRealtime() < deadline)
             val confirmed = wireless == 0 && usb == 0 && developer == 0
@@ -529,35 +528,49 @@ class SenceActivity : ComponentActivity() {
         }
 
         @JavascriptInterface fun removeSkin() = task("skin-remove") {
-            if (!skinOriginal.valid()) return@task JSONObject().put("error", "Bản skin đã áp dụng trước đây chưa có bản sao gốc. Hãy khôi phục tài nguyên gốc bằng Fix Data; app sẽ không xóa tệp hiện tại.").put("needsOriginal", true)
-            val original = skinOriginal.requireOriginal()
-            val expected = fileHash(original)
+            if (!skinOriginal.valid(SKIN_FILES)) return@task JSONObject()
+                .put("error", "Bản skin đã áp dụng trước đây chưa có đủ bản sao 3 tệp gốc. Hãy khôi phục tài nguyên gốc bằng Fix Resources; app sẽ không xóa tệp hiện tại.")
+                .put("needsOriginal", true)
+            val originals = skinOriginal.requireOriginals(SKIN_FILES)
             val store = resourceStore()
             val service = if (store == null) mapService?.takeIf { shizukuConnected() } else null
-            check(store != null || service != null) { "Hãy cấp quyền ADB WiFi, Shizuku hoặc SAF V1 cho thư mục skin để khôi phục skin gốc." }
-            val previous = File.createTempFile("before-skin-restore-", ".bytes", filesDir)
+            check(store != null || service != null) { "Hãy cấp quyền ADB WiFi, Shizuku hoặc SAF V1 cho thư mục Resources để khôi phục skin gốc." }
+            val previousFiles = LinkedHashMap<String, File>()
             var retainPrevious = false
-            fun readCurrent(): InputStream = store?.read(SKIN_RELATIVE) ?: ParcelFileDescriptor.AutoCloseInputStream(service!!.readResource(SKIN_RELATIVE))
-            fun put(file: File) {
-                if (store != null) file.inputStream().use { store.write(SKIN_RELATIVE, it) }
-                else ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.restoreSkin(it) }
-                check(fileHash(file) == readCurrent().use(::digest).toHex()) { "Chưa xác minh được skin sau khi khôi phục." }
+            fun readCurrent(relative: String): InputStream =
+                store?.read(relative) ?: ParcelFileDescriptor.AutoCloseInputStream(service!!.readResource(relative))
+            fun put(relative: String, file: File) {
+                if (store != null) file.inputStream().use { store.write(relative, it) }
+                else ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.writeResource(relative, it) }
+                check(fileHash(file) == readCurrent(relative).use(::digest).toHex()) { "Chưa xác minh được tệp $relative sau khi khôi phục." }
             }
             try {
-                val existed = store?.exists(SKIN_RELATIVE) ?: service!!.resourceExists(SKIN_RELATIVE)
-                if (existed) readCurrent().use { input -> previous.outputStream().use { copyLimited(input, it) } }
-                operationPhase("Đang khôi phục skin gốc…")
+                for (relative in SKIN_FILES) {
+                    val existed = store?.exists(relative) ?: service!!.resourceExists(relative)
+                    if (existed) {
+                        val snap = File.createTempFile("before-skin-restore-", ".bytes", filesDir)
+                        readCurrent(relative).use { input -> snap.outputStream().use { copyLimited(input, it) } }
+                        previousFiles[relative] = snap
+                    }
+                }
+                operationPhase("Đang khôi phục 3 tệp skin gốc…")
                 try {
-                    put(original)
-                    check(readCurrent().use(::digest).toHex() == expected) { "Skin khôi phục không khớp bản gốc." }
+                    for (relative in SKIN_FILES) {
+                        val orig = originals.getValue(relative)
+                        val expected = fileHash(orig)
+                        put(relative, orig)
+                        check(readCurrent(relative).use(::digest).toHex() == expected) { "Tệp skin khôi phục không khớp bản gốc: $relative" }
+                    }
                 } catch (failure: Exception) {
-                    if (existed) retainPrevious = runCatching { put(previous) }.isFailure
+                    retainPrevious = previousFiles.entries.any { (rel, prev) -> runCatching { put(rel, prev) }.isFailure }
                     if (retainPrevious) error("Khôi phục chưa hoàn tất. Bản gốc vẫn được lưu an toàn. Hãy kết nối lại và thử lại.")
                     throw failure
                 }
                 check(state.edit().putBoolean("skinChessActive", false).commit())
-                JSONObject().put("skinActive", false).put("message", "Đã khôi phục skin gốc. Map đang dùng được giữ nguyên.")
-            } finally { if (!retainPrevious) previous.delete() }
+                JSONObject().put("skinActive", false).put("message", "Đã khôi phục 3 tệp skin gốc. Map đang dùng được giữ nguyên.")
+            } finally {
+                if (!retainPrevious) previousFiles.values.forEach { it.delete() }
+            }
         }
 
         @JavascriptInterface fun restore() = task("restore") {
@@ -782,52 +795,147 @@ class SenceActivity : ComponentActivity() {
             .put("pack", state.getString("pack", null)?.let(::JSONObject)).put("accessMethod", method)
     }
 
+    private fun fixGameFolder(
+        rootFolder: String,
+        requiredVersion: String,
+        zipName: String,
+        doneMessage: String,
+        resetSkin: Boolean
+    ): JSONObject {
+        val service = mapService?.takeIf { shizukuConnected() }
+        val adb = adbStarted && adbWifi.isConnected()
+        val direct = legacyDiskAvailable()
+        val tree = state.getString("fixTree", null)?.let(Uri::parse)?.takeIf { uri ->
+            contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && it.isWritePermission }
+        }
+        if (service == null && !adb && !direct && tree == null) return JSONObject()
+            .put("error", "Cần kết nối Shizuku/ADB hoặc cấp quyền SAF cho thư mục files, để đổi tên $rootFolder và giải nén dữ liệu.")
+            .put("needsFolder", true)
+        val item = driveList("1TzGAJ018zKwUQx375uJIPH9RGqdrSLu9")
+            .singleOrNull { !it.folder && it.name.equals(zipName, true) }
+            ?: error("Chưa lấy được tệp $zipName. Vui lòng thử lại sau.")
+        val archive = File.createTempFile("resources-", ".zip", cacheDir)
+        try {
+            operationPhase("Đang tải…")
+            driveFile(item.id) { input -> archive.outputStream().use { copyLimited(input, it, 4L * 1024 * 1024 * 1024) } }
+            validateResourceZip(archive, rootFolder = rootFolder, requiredVersion = requiredVersion)
+            operationPhase("Đang cập nhật tài nguyên…")
+            val progress: (Long, Long, Int) -> Unit = { bytes, total, percent ->
+                runOnUiThread { emit("file-progress", JSONObject().put("bytes", bytes).put("total", total).put("percent", percent)) }
+            }
+            when {
+                direct -> archive.inputStream().use { ResourceInstaller.install(DiskResources(File(LDPLAYER_FILES)), it, true, ::operationPhase, cacheDir, rootFolder = rootFolder, requiredVersion = requiredVersion) }
+                service != null -> ParcelFileDescriptor.open(archive, ParcelFileDescriptor.MODE_READ_ONLY).use {
+                    if (rootFolder == "Extra") service.fixData(it) else service.installArchive(it, true)
+                }
+                adb -> if (rootFolder == "Extra") adbWifi.fixData(archive, progress) else adbWifi.fixResources(archive, progress)
+                else -> archive.inputStream().use { ResourceInstaller.install(SafResources(contentResolver, checkNotNull(tree)), it, true, ::operationPhase, cacheDir, rootFolder = rootFolder, requiredVersion = requiredVersion) }
+            }
+            val edit = state.edit()
+            if (rootFolder == "Extra") {
+                edit.putString("fixedResourcesVersion", requiredVersion).putLong("resourcesFixedAt", System.currentTimeMillis()).remove("pack").remove("uri").remove("installedHash")
+            } else {
+                edit.putString("fixedResources164Version", requiredVersion).putLong("resources164FixedAt", System.currentTimeMillis())
+            }
+            if (resetSkin) edit.putBoolean("skinChessActive", false)
+            edit.commit()
+            return JSONObject().put("skinActive", false).put("message", doneMessage)
+        } finally { archive.delete() }
+    }
+
     private fun applyOnlineSkin(pack: JSONObject): JSONObject {
         val wasActive = state.getBoolean("skinChessActive", false)
-        if (wasActive && !skinOriginal.valid()) return JSONObject().put("error", "Skin hiện tại chưa có bản sao gốc. Hãy dùng Fix Data để khôi phục tài nguyên gốc trước khi áp dụng lại.").put("permissionAction", "fix-data")
+        if (wasActive && !skinOriginal.valid(SKIN_FILES)) return JSONObject()
+            .put("error", "Skin hiện tại chưa có đủ bản sao 3 tệp gốc. Hãy dùng Fix Resources để khôi phục tài nguyên gốc trước khi áp dụng lại.")
+            .put("permissionAction", "fix-resources")
         val store = resourceStore()
         val service = if (store == null) mapService?.takeIf { shizukuConnected() } else null
-        check(store != null || service != null) { "Hãy cấp quyền thư mục SAF V1, Shizuku, ADB WiFi hoặc LDPlayer. SAF V2 chỉ dùng cho tệp map cờ." }
-        // Resolve the current public folder server-side; do not trust a file ID supplied by the WebView.
+        if (store == null && service == null) return JSONObject()
+            .put("error", "Chưa có kết nối ghi tệp Resources. Hãy kết nối Shizuku hoặc cấp quyền bộ nhớ.")
+            .put("permissionAction", "access")
+        val canWriteResources = if (store != null) {
+            runCatching { probeResourceWrite(store, SKIN_FILES.first()) }.getOrDefault(false)
+        } else {
+            runCatching { SKIN_FILES.all { service!!.resourceExists(it) } }.getOrDefault(false)
+        }
+        if (!canWriteResources) return JSONObject()
+            .put("error", "Chưa có quyền ghi hoặc thiếu tệp trong thư mục Resources. Hãy bấm Fix Resources sau khi đóng trò chơi.")
+            .put("permissionAction", "fix-resources")
         val items = driveList(skinFolder)
         val source = if (pack.optString("id") == skinFolder) items else {
             val folder = items.singleOrNull { it.folder && it.id == pack.optString("id") } ?: error("Skin không còn trong SkinChess.")
             driveList(folder.id)
         }
-        val file = source.singleOrNull { !it.folder && it.name == "ResACChessInfoCfg.bytes" } ?: error("Không tìm thấy tệp skin hợp lệ.")
-        val downloaded = File.createTempFile("skin-", ".bytes", cacheDir)
-        val snapshot = File.createTempFile("skin-before-", ".bytes", filesDir)
+        val zipItem = source.singleOrNull { !it.folder && it.name.equals("Skin.zip", true) }
+            ?: source.singleOrNull { !it.folder && it.name.endsWith(".zip", true) }
+            ?: error("Không tìm thấy tệp Skin.zip hợp lệ trong SkinChess.")
+        val downloaded = File.createTempFile("skin-", ".zip", cacheDir)
+        val extracted = HashMap<String, File>()
+        val snapshots = LinkedHashMap<String, File>()
         var retain = false
         try {
-            driveFile(file.id) { input -> downloaded.outputStream().use { copyLimited(input, it) } }
-            require(downloaded.length() > 0) { "Tệp skin trống." }
-            fun exists() = store?.exists(SKIN_RELATIVE) ?: service!!.resourceExists(SKIN_RELATIVE)
-            fun current(): InputStream = store?.read(SKIN_RELATIVE) ?: ParcelFileDescriptor.AutoCloseInputStream(service!!.readResource(SKIN_RELATIVE))
-            fun put(file: File) {
-                operationPhase("Đang ghi tệp skin…")
-                if (store != null) file.inputStream().use { store.write(SKIN_RELATIVE, it) }
-                else ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.writeResource(SKIN_RELATIVE, it) }
-                val expected = fileHash(file)
-                val actual = current().use(::digest).toHex()
-                check(expected == actual) {
-                    "Tệp skin sau khi ghi không khớp (${if (service != null) "Shizuku" else "Bộ nhớ"}; nguồn ${file.length()} byte; mã ${expected.take(12)}/${actual.take(12)}). Hãy đóng trò chơi rồi thử lại."
+            operationPhase("Đang tải Skin.zip…")
+            driveFile(zipItem.id) { input -> downloaded.outputStream().use { copyLimited(input, it) } }
+            require(downloaded.length() > 0) { "Tệp Skin.zip trống." }
+            java.util.zip.ZipInputStream(downloaded.inputStream().buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory) {
+                        val norm = entry.name.replace('\\', '/').trimStart('/')
+                        val matched = SKIN_FILES.firstOrNull { rel ->
+                            norm.equals(rel, ignoreCase = true) || norm.endsWith("/$rel", ignoreCase = true)
+                        }
+                        if (matched != null) {
+                            val outFile = File.createTempFile("skin-part-", ".bytes", cacheDir)
+                            outFile.outputStream().use { out -> copyLimited(zip, out) }
+                            extracted[matched] = outFile
+                        }
+                    }
+                    zip.closeEntry()
                 }
             }
-            val hadOriginal = exists()
-            require(hadOriginal) { "Không thấy tệp skin gốc trong tài nguyên. Hãy khôi phục bằng Fix Data trước khi áp dụng skin." }
-            current().use { input -> snapshot.outputStream().use { copyLimited(input, it) } }
-            operationPhase("Đang lưu skin gốc…")
-            skinOriginal.beforeApply(snapshot, wasActive || fileHash(snapshot) == fileHash(downloaded))
-            try { put(downloaded) } catch (failure: Exception) {
-                if (hadOriginal) retain = runCatching { put(snapshot) }.isFailure
-                if (retain) error("Ghi skin thất bại. Bản sao cũ được giữ tại ${snapshot.name} trong dữ liệu SenceLab.")
+            for (rel in SKIN_FILES) {
+                val f = extracted[rel] ?: error("Skin.zip thiếu tệp: $rel")
+                require(f.length() > 0) { "Tệp trong Skin.zip bị trống: $rel" }
+            }
+            fun exists(rel: String) = store?.exists(rel) ?: service!!.resourceExists(rel)
+            fun current(rel: String): InputStream = store?.read(rel) ?: ParcelFileDescriptor.AutoCloseInputStream(service!!.readResource(rel))
+            fun put(rel: String, file: File) {
+                if (store != null) file.inputStream().use { store.write(rel, it) }
+                else ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { service!!.writeResource(rel, it) }
+                val expected = fileHash(file)
+                val actual = current(rel).use(::digest).toHex()
+                check(expected == actual) {
+                    "Tệp $rel sau khi ghi không khớp (${if (service != null) "Shizuku" else "Bộ nhớ"}; nguồn ${file.length()} byte). Hãy đóng trò chơi rồi thử lại."
+                }
+            }
+            for (rel in SKIN_FILES) {
+                if (!exists(rel)) return JSONObject()
+                    .put("error", "Thiếu tệp gốc $rel trong Resources. Hãy bấm Fix Resources trước khi áp dụng skin.")
+                    .put("permissionAction", "fix-resources")
+                val snap = File.createTempFile("skin-before-", ".bytes", filesDir)
+                current(rel).use { input -> snap.outputStream().use { copyLimited(input, it) } }
+                snapshots[rel] = snap
+            }
+            operationPhase("Đang lưu 3 tệp skin gốc…")
+            skinOriginal.beforeApply(snapshots, wasActive)
+            operationPhase("Đang ghi 3 tệp SkinChess…")
+            try {
+                for (rel in SKIN_FILES) put(rel, extracted.getValue(rel))
+            } catch (failure: Exception) {
+                retain = snapshots.entries.any { (rel, snap) -> runCatching { put(rel, snap) }.isFailure }
+                if (retain) error("Ghi skin thất bại. Bản sao cũ được giữ trong dữ liệu SenceLab.")
                 throw failure
             }
             check(state.edit().putBoolean("skinChessActive", true).commit())
             val applied = JSONObject(pack.toString()).apply { remove("enteredPass"); remove("fromHistory") }
             return JSONObject().put("skinActive", true).put("applied", applied).put("pack", state.getString("pack", null)?.let(::JSONObject))
-                .put("message", "Đã ghi và xác minh tệp Mod skin.").put("accessMethod", if (service != null) "Shizuku" else if (legacyDiskAvailable()) "LDPlayer trực tiếp" else if (adbStarted && adbWifi.isConnected()) "ADB WiFi" else "SAF")
-        } finally { downloaded.delete(); if (!retain) snapshot.delete() }
+                .put("message", "Đã giải nén, ghi đè và xác minh 3 tệp SkinChess.").put("accessMethod", if (service != null) "Shizuku" else if (legacyDiskAvailable()) "LDPlayer trực tiếp" else if (adbStarted && adbWifi.isConnected()) "ADB WiFi" else "SAF")
+        } finally {
+            downloaded.delete()
+            extracted.values.forEach { it.delete() }
+            if (!retain) snapshots.values.forEach { it.delete() }
+        }
     }
 
     private fun safPermission(key: String): Uri? = state.getString(key, null)?.let(Uri::parse)?.takeIf { uri ->
@@ -895,7 +1003,6 @@ class SenceActivity : ComponentActivity() {
         val inAppShizukuReady = adbReady && !adbWifi.ldPlayerMode
         val methods = listOf(
             Triple("Shizuku", shizukuReady || inAppShizukuReady, shizukuConnected() || inAppShizukuConnected),
-            Triple("ADB WiFi", inAppShizukuReady, inAppShizukuConnected),
             Triple("SAF V1", saf1Ready, saf1Ready), Triple("SAF V2", saf2Ready, saf2Ready),
             Triple("LDPlayer trực tiếp", directReady, directReady),
         )
@@ -918,8 +1025,13 @@ class SenceActivity : ComponentActivity() {
             adbStarted && adbWifi.isConnected() -> "Đã kết nối, chưa ghi được tệp"
             else -> "Chưa kết nối"
         }
-        JSONObject().put("message", "Shizuku: $shizukuLabel · ADB WiFi: $adbLabel")
-            .put("shizuku", shizukuLabel)
+        val effectiveShizukuLabel = when {
+            shizukuReady || inAppShizukuReady -> "Sẵn sàng"
+            inAppShizukuConnected -> "Đã kết nối, chưa ghi được tệp"
+            else -> shizukuLabel
+        }
+        JSONObject().put("message", "Shizuku: $effectiveShizukuLabel")
+            .put("shizuku", effectiveShizukuLabel)
             .put("adb", if (adbWifi.ldPlayerMode) "Chưa kết nối" else adbLabel)
             .put("ld", if (directWritable()) "Sẵn sàng · ghi trực tiếp" else if (adbWifi.ldPlayerMode) adbLabel else "Chưa có quyền ghi")
             .put("saf", if (safReady) "Sẵn sàng" else "Chưa có quyền ghi")
@@ -1308,7 +1420,8 @@ class SenceActivity : ComponentActivity() {
         }
         executor.execute {
             val result = runCatching(action).getOrElse {
-                JSONObject().put("error", it.message ?: "Thao tác không thành công.")
+                val loc = it.stackTrace.firstOrNull()?.let { s -> " @ ${s.className.substringAfterLast('.')}:${s.lineNumber}" }.orEmpty()
+                JSONObject().put("error", it.message ?: "Thao tác không thành công (${it.javaClass.simpleName}$loc).")
             }
             runOnUiThread { emit(event, result) }
         }

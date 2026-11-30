@@ -32,7 +32,7 @@ class MapFileService(private val gameRoot: File = File(GAME_FILES)) : IMapFile.S
     @Synchronized override fun writeResource(relative: String, replacement: ParcelFileDescriptor) {
         val target = resource(relative)
         // Binder duplicates share file offsets. Skin transfers must start at byte zero.
-        if (relative == SKIN_RELATIVE) {
+        if (relative in SKIN_FILES) {
             android.system.Os.lseek(replacement.fileDescriptor, 0, android.system.OsConstants.SEEK_SET)
         }
         ParcelFileDescriptor.AutoCloseInputStream(replacement).use { input ->

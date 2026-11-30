@@ -224,6 +224,11 @@ internal const val MAP_RELATIVE = "Resources/1.64.1/assetbundle/modules/autoches
 internal const val LDPLAYER_MAP_RELATIVE = "Extra/2022.V3/assetbundle/modules/autochess/scene_artist_autochess_01.assetbundle"
 internal const val LDPLAYER_MAP_PATH = "$LDPLAYER_FILES/$LDPLAYER_MAP_RELATIVE"
 internal const val SKIN_RELATIVE = "Resources/1.64.1/Databin/Client/AutoChess/ResACChessInfoCfg.bytes"
+internal val SKIN_FILES = listOf(
+    "Resources/1.64.1/Databin/Client/AutoChess/ResACChessInfoCfg.bytes",
+    "Resources/1.64.1/KernelLua.pkg.bytes",
+    "Resources/1.64.1/StableSystems_3.pkg.bytes"
+)
 
 /** Test a disposable sibling, never create or truncate the actual game file during a check. */
 internal fun probeResourceWrite(store: ResourceStore, target: String = MAP_RELATIVE): Boolean {

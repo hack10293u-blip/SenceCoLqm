@@ -182,8 +182,8 @@ internal class LocalAdbWifi(
             }.getOrDefault(false)
             val message = when {
                 !connected -> "Chưa kết nối được. Bật Gỡ lỗi không dây và ghép đôi lại nếu cần."
-                canWrite() -> "ADB WiFi đã kết nối và có quyền ghi tệp map."
-                else -> "ADB WiFi đã kết nối, nhưng Android chưa cho ghi tệp map."
+                canWrite() -> "Shizuku đã kết nối và có quyền ghi tệp map."
+                else -> "Shizuku đã kết nối, nhưng Android chưa cho ghi tệp map."
             }
             status(message)
             showPairNotification(if (connected) "$message Chạm để mở SenceLab." else message, !connected)
@@ -306,53 +306,82 @@ internal class LocalAdbWifi(
      * Resources directory behind).  Transfer one archive, then let the device's shell
      * validate and unpack it locally, just as the Shizuku service does.
      */
-    @Synchronized fun fixData(file: File) {
+    @Synchronized fun fixData(file: File, onProgress: (Long, Long, Int) -> Unit = { _, _, _ -> }) =
+        fixFolder(file, "Extra", "2022.V3", onProgress)
+
+    @Synchronized fun fixResources(file: File, onProgress: (Long, Long, Int) -> Unit = { _, _, _ -> }) =
+        fixFolder(file, "Resources", "1.64.1", onProgress)
+
+    private fun fixFolder(file: File, rootFolder: String, requiredVersion: String, onProgress: (Long, Long, Int) -> Unit) {
         check(isConnected()) { "Hãy kết nối lại ADB WiFi." }
         val token = UUID.randomUUID().toString().replace("-", "")
         val archive = "$GAME_FILES/.sencelab-resources-$token.zip"
-        val stage = "$GAME_FILES/.sencelab-resources-$token"
         fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"
         val qArchive = quote(archive)
-        val qStage = quote(stage)
+        val qParent = quote(GAME_FILES)
+        val hasPrefix = java.util.zip.ZipFile(file).use { zip ->
+            zip.entries().asSequence().any { entry ->
+                val name = entry.name.replace('\\', '/').trimStart('/')
+                name.startsWith("$rootFolder/", ignoreCase = true)
+            }
+        }
+        val extractTarget = if (hasPrefix) GAME_FILES else "$GAME_FILES/$rootFolder"
+        val qExtractTarget = quote(extractTarget)
         try {
-            // A single SYNC transfer is resilient; never start changing Resources before it
-            // has completed and the remote ZIP has passed its integrity test.
-            file.inputStream().use { wire.send(archive, it) }
-            val script = """
+            // 1. Đổi tên thư mục cũ thành <rootFolder>1 (hoặc 2...) trước khi đẩy & giải nén
+            val renameScript = """
+                set -e
+                parent=$qParent
+                mkdir -p "${'$'}parent"
+                if [ -e "${'$'}parent/$rootFolder" ]; then
+                    backup_index=1
+                    while [ -e "${'$'}parent/$rootFolder${'$'}backup_index" ]; do backup_index=${'$'}((backup_index + 1)); done
+                    mv "${'$'}parent/$rootFolder" "${'$'}parent/$rootFolder${'$'}backup_index"
+                fi
+            """.trimIndent()
+            val renameResult = wire.command(renameScript)
+            check(renameResult.exitCode == 0) { "ADB chưa đổi tên được thư mục $rootFolder: ${renameResult.output.take(300)}" }
+
+            // 2. Đẩy file zip lên thiết bị
+            val total = file.length().coerceAtLeast(1L)
+            var sent = 0L
+            var lastUpdate = 0L
+            onProgress(0L, total, 0)
+            file.inputStream().use { raw ->
+                val tracked = object : FilterInputStream(raw) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        val n = super.read(b, off, len)
+                        if (n > 0) {
+                            sent += n
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (now - lastUpdate >= 150) {
+                                lastUpdate = now
+                                onProgress(sent, total, ((sent * 100) / total).toInt().coerceIn(0, 99))
+                            }
+                        }
+                        return n
+                    }
+                }
+                wire.send(archive, tracked)
+            }
+            onProgress(total, total, 100)
+
+            // 3. Giải nén trực tiếp file zip vào thư mục đích và xóa file zip
+            val extractScript = """
                 set -e
                 archive=$qArchive
-                stage=$qStage
-                cleanup() { rm -rf "\$stage" "\$archive"; }
+                parent=$qParent
+                target=$qExtractTarget
+                cleanup() { rm -f "${'$'}archive"; }
                 trap cleanup EXIT
-                rm -rf "\$stage"
-                mkdir -p "\$stage"
-                unzip -t "\$archive" >/dev/null
-                unzip -q "\$archive" -d "\$stage"
-                if [ -d "\$stage/Extra/2022.V3" ]; then
-                    payload="\$stage/Extra"
-                elif [ -d "\$stage/2022.V3" ]; then
-                    payload="\$stage"
-                else
-                    echo 'ZIP không chứa Extra/2022.V3'
-                    exit 31
-                fi
-                parent=${'$'}(dirname "\$archive")
-                backup_index=1
-                while [ -e "${'$'}parent/Extra${'$'}backup_index" ]; do backup_index=${'$'}((backup_index + 1)); done
-                backup="${'$'}parent/Extra${'$'}backup_index"
-                if [ -e "${'$'}parent/Extra" ]; then mv "${'$'}parent/Extra" "${'$'}backup"; fi
-                if ! mv "${'$'}payload" "${'$'}parent/Extra"; then
-                    [ -e "${'$'}backup" ] && mv "${'$'}backup" "${'$'}parent/Extra"
-                    exit 32
-                fi
-                [ -d "${'$'}parent/Extra/2022.V3" ]
+                mkdir -p "${'$'}target"
+                unzip -o "${'$'}archive" -d "${'$'}target" >/dev/null
+                [ -d "${'$'}parent/$rootFolder/$requiredVersion" ]
             """.trimIndent()
-            val result = wire.command(script)
-            check(result.exitCode == 0) { "ADB chưa giải nén xong Resources: ${result.output.take(300)}" }
+            val result = wire.command(extractScript)
+            check(result.exitCode == 0) { "ADB chưa giải nén xong $rootFolder: ${result.output.take(300)}" }
         } finally {
-            // The remote trap handles the normal path; this also cleans up if the transfer
-            // itself was interrupted before the shell command could be started.
-            runCatching { wire.command("rm -rf $qArchive $qStage") }
+            runCatching { wire.command("rm -f $qArchive") }
         }
     }
     @Synchronized fun canWrite(): Boolean = isConnected() && runCatching { probeResourceWrite(resourceStore(), LDPLAYER_MAP_RELATIVE) }.getOrDefault(false)

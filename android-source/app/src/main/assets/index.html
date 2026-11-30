@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101017">
-  <title>SenceLab 2.3.5</title>
+  <title>SenceLab 2.4.0</title>
   <style>
     :root {
       color-scheme: dark;
@@ -442,7 +442,7 @@
     let cacheBytes = 0;
     const cacheLabel = () => (cacheBytes / 1048576).toFixed(1) + " MB";
     let historyCollapsed = false;
-    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.3.5.usedMaps") || localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
+    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.4.0.usedMaps") || localStorage.getItem("sence.2.3.9.usedMaps") || localStorage.getItem("sence.2.3.8.usedMaps") || localStorage.getItem("sence.2.3.7.usedMaps") || localStorage.getItem("sence.2.3.6.usedMaps") || localStorage.getItem("sence.2.3.5.usedMaps") || localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
     const app = {
       page: "home", origins: {}, mode: "", pack: null, bundles: [], pending: null,
       query: "", feedback: "", dark: false, admin: false
@@ -474,7 +474,7 @@
       ["settings", "Cài đặt chung", "settings"]
     ];
     const memoryMethods = [
-      ["Shizuku", "Bật Shizuku rồi cấp quyền cho SenceLab.", "link", "lilac", "Bấm vào mục Shizuku để ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab (Android 11+), hoặc khởi động qua máy tính. Khi Shizuku chạy, bấm Bắt đầu và cho phép cấp quyền."],
+      ["Shizuku", "Ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab.", "link", "lilac", "Bấm vào mục Shizuku để ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab (Android 11+), hoặc khởi động qua máy tính. Khi Shizuku chạy, bấm Bắt đầu và cho phép cấp quyền."],
       ["LDPlayer trực tiếp", "Cấp quyền bộ nhớ và ghi thẳng tệp trên Android 9.", "file", "mint", "Cho phép SenceLab truy cập bộ nhớ. App ghi trực tiếp tệp map tại đường dẫn cố định trên Android 9 trở xuống."],
     ];
     const contactLinks = {
@@ -610,11 +610,11 @@
         '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.3.5</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.4.0</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.3.5 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.4.0 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
         group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
           row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
@@ -835,6 +835,10 @@
       }
 
       switch (action) {
+        case "go-home":
+          dialog.close();
+          go("home");
+          break;
         case "startup-hide-2h":
           try { localStorage.setItem("sence.startupNoticeHideUntil", String(Date.now() + 2 * 60 * 60 * 1000)); } catch {}
           dialog.close();
@@ -884,9 +888,17 @@
           break;
         case "fix-folder": native.fixFolder(); break;
         case "fix-data-confirm":
-          dialog.innerHTML = '<h2 id="dialog-title">Đang làm mới tài nguyên</h2><p>Vui lòng chờ…</p><progress aria-label="Tiến độ làm mới tài nguyên" style="width:100%"></progress>';
+          dialog.innerHTML = '<h2 id="dialog-title">Đang làm mới tài nguyên</h2><p>Đang tải…</p><progress aria-label="Tiến độ làm mới tài nguyên" style="width:100%"></progress>';
           if (!dialog.open) dialog.showModal();
           native.fixData();
+          break;
+        case "fix-resources":
+          notice("Chưa có quyền ghi Resources?", "Làm mới thư mục Resources để khắc phục lỗi áp dụng SkinChess. Hãy đóng trò chơi trước khi tiếp tục. Quá trình này có thể mất vài phút.", "fix-resources-confirm");
+          break;
+        case "fix-resources-confirm":
+          dialog.innerHTML = '<h2 id="dialog-title">Đang làm mới Resources</h2><p>Đang tải…</p><progress aria-label="Tiến độ làm mới Resources" style="width:100%"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.fixResources();
           break;
         case "adb-settings": native.adbSettings(); break;
         case "adb-connect": native.adbConnect(); break;
@@ -1079,7 +1091,7 @@
     function notice(title, message, action = "") {
       dialog.innerHTML = '<h2 id="dialog-title">' + escapeText(title) + '</h2><p>' + escapeText(message) +
         '</p><div class="dialog-actions">' + button("Đóng", "close", "secondary") +
-        (action ? button(action === "fix-data-confirm" ? "Tiếp tục" : action === "debug-disable-confirm" ? "Tắt gỡ lỗi" : "Tải APK", action) : "") + '</div>';
+        (action ? button((action === "fix-data-confirm" || action === "fix-resources-confirm") ? "Tiếp tục" : action === "debug-disable-confirm" ? "Tắt gỡ lỗi" : "Tải APK", action) : "") + '</div>';
       if (!dialog.open) dialog.showModal();
     }
     window.senceResult = (event, result) => {
@@ -1087,7 +1099,7 @@
       if (event === 'skin-remove') {
         if (!result.error) { app.skinActive = false; render(); }
         notice(result.error ? 'Chưa khôi phục được skin gốc' : 'Đã khôi phục skin gốc', result.message || result.error);
-        if(result.needsOriginal) dialog.insertAdjacentHTML('beforeend',button('Fix Data','fix-data','secondary full'));
+        if(result.needsOriginal) dialog.insertAdjacentHTML('beforeend',button('Fix Resources','fix-resources','secondary full'));
         return;
       }
       if (event === 'debug-disabled') {
@@ -1109,7 +1121,10 @@
       if (event === "operation-phase") {
         if (dialog.open && dialog.querySelector("progress")) {
           let label = dialog.querySelector("#file-download-progress p") || dialog.querySelector("p");
-          if (label) label.textContent = result.message;
+          if (label) {
+            label.dataset.phase = result.message;
+            label.textContent = result.message;
+          }
           dialog.querySelector("progress").removeAttribute("value");
         } return;
       }
@@ -1117,23 +1132,27 @@
         if (!dialog.open || !dialog.querySelector('progress') && !dialog.textContent.includes("Đang tải và giải nén")) return;
         let meter = dialog.querySelector("#file-download-progress");
         if (!meter) {
+          const initialPhase = dialog.querySelector("p")?.dataset.phase || dialog.querySelector("p")?.textContent || "Đang tải";
           meter = document.createElement("div");
           meter.id = "file-download-progress";
           dialog.querySelectorAll("progress").forEach(bar => bar.remove());
+          dialog.querySelectorAll("p").forEach(p => { if (p.textContent === "Vui lòng chờ…" || p.textContent === "Đang tải…" || p.dataset.phase) p.remove(); });
           meter.setAttribute("role", "status");
-          meter.innerHTML = '<p></p><progress max="100" style="width:100%"></progress>';
+          meter.innerHTML = '<p data-phase="' + escapeText(initialPhase) + '"></p><progress max="100" style="width:100%"></progress>';
           dialog.append(meter);
         }
+        const label = meter.querySelector("p");
         const bar = meter.querySelector("progress");
+        const phaseText = label.dataset.phase || "Đang tải";
         if (result.percent >= 0) bar.value = result.percent;
         else bar.removeAttribute("value");
-        meter.querySelector("p").textContent = result.percent === 100 ? "Tải xong · đang xử lý và xác minh tệp…" : result.percent >= 0 ? "Đang tải " + result.percent + "%" : "Đã tải " + (result.bytes / 1048576).toFixed(1) + " MB";
+        label.textContent = result.percent === 100 ? phaseText + " 100% · đang xử lý và xác minh tệp…" : result.percent >= 0 ? phaseText + " " + result.percent + "%" : phaseText + " " + (result.bytes / 1048576).toFixed(1) + " MB";
         return;
       }
       if (event === "fix-folder") { notice("Quyền thư mục", result.message || result.error); return; }
-      if (event === "fix-data") {
+      if (event === "fix-data" || event === "fix-resources") {
         if (!result.error) { app.pack = JSON.parse(native.active() || "null"); render(); }
-        notice("Fix Data", result.message || result.error || "Không sửa được dữ liệu.");
+        notice(event === "fix-resources" ? "Fix Resources" : "Fix Data", result.message || result.error || "Không sửa được dữ liệu.");
         if (result.needsFolder) dialog.insertAdjacentHTML("beforeend", button("Cấp quyền thư mục files", "fix-folder", "secondary full"));
         native.checkMemory();
         return;
@@ -1167,6 +1186,15 @@
           awaitingMemory = false;
           if (dialog.open) dialog.close();
           go("home");
+          return;
+        }
+        if (awaitingMemory && app.mode === "Shizuku" && !result.selectedReady && (result.methods || []).some(m => m.name === "Shizuku" && m.connected)) {
+          awaitingMemory = false;
+          dialog.innerHTML = '<h2 id="dialog-title">Đã kết nối</h2>' +
+            '<p>Đã kết nối nhưng chưa có quyền ghi tệp map. Trở về Trang chủ và nhấn Fix!</p>' +
+            '<div class="dialog-actions">' + button("OK", "go-home") + '</div>';
+          dialog.showModal();
+          if (app.page === "shizuku") render();
           return;
         }
         if (dialog.open && dialog.dataset.awaiting === "permission") {
@@ -1224,7 +1252,7 @@
         }
         if (event === "apply" && result.permissionAction) {
           notice("Quyền ghi tệp", result.error);
-          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "permission-check" ? "Kiểm tra quyền" : "Fix Data", result.permissionAction, "secondary full"));
+          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "permission-check" ? "Kiểm tra quyền" : result.permissionAction === "fix-resources" ? "Fix Resources" : "Fix Data", result.permissionAction, "secondary full"));
           native.checkMemory();
         } else if ((event === "restore") && memoryDetails?.canFix && /quyền ghi|chưa có quyền/i.test(result.error)) {
           notice("Chưa có quyền ghi", result.error + " Bạn có thể thử Fix Data sau khi đóng trò chơi.");
@@ -1260,7 +1288,7 @@
         if (event === "apply" && applied?.image) {
           const id = applied.id || applied.name;
           usedMaps = [{ id, name: applied.name, image: applied.image, category: applied.category, bundleId: applied.bundleId, passId: applied.passId }, ...usedMaps.filter(item => item.id !== id)].slice(0, 10);
-          localStorage.setItem("sence.2.3.5.usedMaps", JSON.stringify(usedMaps));
+          localStorage.setItem("sence.2.4.0.usedMaps", JSON.stringify(usedMaps));
         }
         if (dialog.open) dialog.close();
         go("home");
