@@ -1133,7 +1133,7 @@
     function refreshDrive() {
       if (driveLoading) return;
       driveLoading = true;
-      driveStatus = "Đang tải danh mục Drive…";
+      driveStatus = "Đang tải danh mục…";
       const hot = document.querySelector("#hot-results");
       if (hot) hot.innerHTML = hotRanking();
       native.loadDrive();
