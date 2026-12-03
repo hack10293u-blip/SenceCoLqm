@@ -20,7 +20,8 @@
     * { box-sizing: border-box; }
     :root { --amber: #f6d078; }
     :root[data-theme="light"] { --amber: #916111; }
-    body { margin: 0; min-width: 290px; color: var(--text); background: radial-gradient(ellipse at 50% 18%, #272039, #0a090f 72%); }
+    body { margin: 0; min-width: 290px; color: var(--text); background: radial-gradient(ellipse at 50% 18%, #272039, #0a090f 72%); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
     [data-theme="light"] body { background: radial-gradient(ellipse at 50% 18%, #eee4fa, #e5ddf0 72%); }
     button, input { font: inherit; }
     button { color: inherit; cursor: pointer; }
@@ -471,7 +472,7 @@
     let skinError = '';
 
     app.skinActive = native.skinActive();
-    app.pay = { key: "", items: [], defaultPrice: 20000, overrides: {} };
+    app.pay = { key: "", items: [], defaultPrice: 20000, firstPrice: 30000, overrides: {} };
     let payPollTimer = null;
     let payCountdownTimer = null;
     let currentPayOrder = null;
@@ -483,7 +484,8 @@
       if (!pack?.paid || pack.category === "Mod skin") return 0;
       const o = app.pay.overrides?.[pack.id];
       if (o === 0) return 0;
-      return Number.isInteger(o) && o >= 1000 ? o : (app.pay.defaultPrice || 20000);
+      if (Number.isInteger(o) && o >= 1000) return o;
+      return app.pay.items.length === 0 ? (app.pay.firstPrice || 30000) : (app.pay.defaultPrice || 20000);
     }
     function isOwned(pack) { return itemPrice(pack) === 0 || app.admin || app.pay.items.includes(pack.id); }
     function priceBadge(pack) {
@@ -646,11 +648,11 @@
         '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.5.3</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.5.4</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.4.2 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.5.4 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Khôi phục gói đã mua", app.pay.key ? "Mã: <b>" + escapeText(app.pay.key) + "</b>" : "Nhập mã khôi phục khi đổi máy", "Khôi phục", "pay-restore") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
         group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
@@ -1179,7 +1181,7 @@
       }
       if (event === "pay-state") {
         if (!result.error) {
-          app.pay = { key: result.key || "", items: Array.isArray(result.items) ? result.items : [], defaultPrice: result.defaultPrice || 20000, overrides: result.overrides || {} };
+          app.pay = { key: result.key || "", items: Array.isArray(result.items) ? result.items : [], defaultPrice: result.defaultPrice || 20000, firstPrice: result.firstPrice || app.pay.firstPrice || 30000, overrides: result.overrides || {} };
           render();
         }
         return;
@@ -1465,9 +1467,13 @@
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data?.enabled || (!data.title && !data.message)) return;
-        const ver = String(data.updatedAt || "");
-        try { if (ver && localStorage.getItem("sence.dismissedNotice") === ver) return; } catch {}
+        const ver = String(data.updatedAt || "1");
+        try {
+          if (localStorage.getItem("sence.dismissedNotice") === ver) return;
+          if (sessionStorage.getItem("sence.noticeShown") === ver) return;
+        } catch {}
         if (dialog.open) return;
+        try { sessionStorage.setItem("sence.noticeShown", ver); } catch {}
         currentNoticeVer = ver;
         dialog.innerHTML = '<h2 id="dialog-title">📢 ' + escapeText(data.title || "Thông báo") + '</h2>' +
           '<p style="white-space:pre-line">' + escapeText(data.message || "") + '</p>' +
