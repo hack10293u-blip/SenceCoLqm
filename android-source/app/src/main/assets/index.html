@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101017">
-  <title>SenceLab 2.4.2</title>
+  <title>SenceLab 2.5.5</title>
   <style>
     :root {
       color-scheme: dark;
@@ -94,6 +94,11 @@
     nav button span:last-child { min-height: 25px; display: grid; place-items: start center; padding: 0 2px; line-height: 1.15; }
     .pack-tile small { display: block; text-align: center; padding: 0 10px 10px; }
     .free-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #16a34a; color: #fff; vertical-align: middle; }
+    .kho-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .kho-head h1 { margin: 0; }
+    .order-vip-btn { min-height: 44px; padding: 0 18px; margin-top: 8px; border-radius: 14px; font-size: 15px; font-weight: 700; flex: 0 0 auto; background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.12)); border: 1.5px solid #d97706; color: #92400e; }
+    [data-theme="dark"] .order-vip-btn { color: #fcd34d; }
+    .order-vip-btn.selected { font-weight: 800; background: linear-gradient(135deg, #f59e0b, #d97706); border: 1.5px solid #b45309; color: #fff; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
     .pay-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .pay-head h2 { margin: 0; }
     .pay-timer { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #d97706; white-space: nowrap; }
@@ -428,6 +433,7 @@
       crown: '<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5zM5 16h14"/>',
       tiktok: '<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 3 3 5 6 5"/>',
       telegram: '<path d="m3 11 18-7-4 16-6-5-4 3 1-5 9-6-11 5z"/>',
+      zalo: '<path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M8 10h8l-8 5h8"/>',
       globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
       play: '<path d="m9 5 11 7-11 7z"/>',
       people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m0-15a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 5v1"/>',
@@ -465,6 +471,7 @@
     let importKind = 'Map cờ';
     let catalogKind = 'Map cờ';
     let skinEntries = [];
+    let orderEntries = [];
     let demoImports = app.bundles;
     let importRoute = "garena";
     let skinLoading = true;
@@ -480,7 +487,7 @@
       if (payCountdownTimer) { clearInterval(payCountdownTimer); payCountdownTimer = null; }
     }
     function itemPrice(pack) {
-      if (!pack?.paid || pack.category === "Mod skin") return 0;
+      if (!pack?.paid || pack.category === "Mod skin" || pack.category === "Map Order") return 0;
       const o = app.pay.overrides?.[pack.id];
       if (o === 0) return 0;
       if (Number.isInteger(o) && o >= 1000) return o;
@@ -511,6 +518,7 @@
       ["LDPlayer trực tiếp", "Cấp quyền bộ nhớ và ghi thẳng tệp trên Android 9.", "file", "mint", "Cho phép SenceLab truy cập bộ nhớ. App ghi trực tiếp tệp map tại đường dẫn cố định trên Android 9 trở xuống."],
     ];
     const contactLinks = {
+      "community-zalo": "https://zalo.me/0927027336",
       "community-telegram": "https://t.me/ttt_cth",
       "community-tiktok": "https://tiktok.com/@autochess.lqm",
       "community-youtube": "https://www.youtube.com/@battuthanhthan",
@@ -552,7 +560,7 @@
     }
 
     function purchasedList() {
-      return [...driveEntries, ...skinEntries].filter(p => p?.id && app.pay.items.includes(p.id));
+      return [...driveEntries, ...skinEntries, ...orderEntries].filter(p => p?.id && app.pay.items.includes(p.id));
     }
 
     function hotRanking() {
@@ -566,6 +574,17 @@
     }
 
     function driveCatalog() {
+      if (catalogKind === 'Map Order') {
+        if (!orderEntries.length) {
+          return '<p class="muted">Chưa có Map Order nào được cấp. Nếu đã đặt làm, hãy nhập Mã khôi phục ở mục Cài đặt chung.</p>' +
+            '<div style="margin-top:12px">' + button("LH ZALO", "community-zalo", "primary") + '</div>';
+        }
+        return '<div class="pack-grid">' + orderEntries.map((entry, index) =>
+          '<button class="card pack-tile" data-action="order-entry-' + index + '"><img src="' +
+          escapeText(entry.image) + '" alt="" loading="lazy" decoding="async"><strong>' +
+          escapeText(entry.name) + '</strong><small class="muted">Đã cấp</small></button>'
+        ).join("") + '</div>';
+      }
       if (catalogKind === 'Mod skin') return (skinLoading ? '<p class="muted">Đang tải Mod skin…</p>' : skinError ? '<p class="muted">' + escapeText(skinError) + '</p>' : '') + (!skinLoading && !skinError && !skinEntries.length ? '<p class="muted">Chưa có Mod skin.</p>' : '') + '<div class="pack-grid">' + skinEntries.map((entry,index) => '<button class="card pack-tile" data-action="skin-entry-' + index + '"><img src="' + escapeText(entry.image) + '" alt="Ảnh xem trước SkinChess" loading="lazy"><strong>' + escapeText(entry.name) + '</strong>' + priceBadge(entry) + '</button>').join('') + '</div>';
 
       const query = app.query.trim().toLocaleLowerCase("vi");
@@ -597,11 +616,9 @@
         '<h2>Trạng thái</h2><div id="home-permissions">' + homePermissions() + '</div>' +
         '<section aria-labelledby="hot-title"><h2 id="hot-title">Map đã mua</h2><div id="hot-results" aria-live="polite">' +
         hotRanking() + '</div></section>',
-      catalog: () => title("Kho", "Khám phá map cờ và mod skin.") +
+      catalog: () => '<div class="kho-head"><h1>Kho</h1><button class="order-vip-btn' + (catalogKind === 'Map Order' ? ' selected' : '') + '" data-action="catalog-kind-2" aria-pressed="' + (catalogKind === 'Map Order') + '">Map Order</button></div><p class="intro">Khám phá map cờ và mod skin.</p>' +
         '<div class="import-kind-tabs" role="group" aria-label="Danh mục kho">' + ['Map cờ','Mod skin'].map((kind,i) => '<button class="import-kind kind-' + (i === 0 ? 1 : 2) + (catalogKind === kind ? ' selected' : '') + '" data-action="catalog-kind-' + i + '" aria-pressed="' + (catalogKind === kind) + '">' + kind + (i === 1 ? '<span class="free-tag">Free</span>' : '') + '</button>').join('') + '</div>' +
-        (catalogKind === 'Map cờ' ? '<input class="search" id="search" type="search" aria-label="Tìm tên map" placeholder="Tìm tên map" value="' + escapeText(app.query) + '">' : '') +
-        catalogHistory() +
-        '<div id="drive-results">' + driveCatalog() + '</div>',
+        '<div id="catalog-body">' + catalogBodyHtml() + '</div>',
       import: () => title("Nhập", "Chọn loại tệp, nhập và đặt tên để lưu vào danh sách.") +
         '<div class="import-kind-tabs" role="group" aria-label="Loại tệp">' + ['Map 5v5','Map cờ','Skin'].map((kind,i) => '<button class="import-kind kind-' + i + (kind === importKind ? ' selected' : '') + '" data-action="import-demo-kind-' + i + '" aria-pressed="' + (kind === importKind) + '">' + kind + '</button>').join('') + '</div>' +
         '<div class="import-tools">' + button('Nhập', 'import-demo-pick', 'primary') + '<select id="import-route" class="import-route" aria-label="Đường dẫn áp dụng"><option value="garena"' + (importRoute === "garena" ? " selected" : "") + '>Liên Quân · garena</option><option value="memecheat"' + (importRoute === "memecheat" ? " selected" : "") + '>Liên Quân · memecheat</option></select>' + button('Chọn Z', 'import-demo-choose-z', 'primary', true) + '</div>' +
@@ -647,14 +664,15 @@
         '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
       settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
         '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
-        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.5.4</p></section>' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.5.5</p></section>' +
         group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
         group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
         group("Hệ thống & hỗ trợ",
-          supportRow("Phiên bản ứng dụng", "v2.5.4 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Phiên bản ứng dụng", "v2.5.5 · SenceLab", "Kiểm tra", "version-check") +
           supportRow("Khôi phục gói đã mua", app.pay.key ? "Mã: <b>" + escapeText(app.pay.key) + "</b>" : "Nhập mã khôi phục khi đổi máy", "Khôi phục", "pay-restore") +
           supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
-        group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
+        group("Liên hệ", row("Zalo Me", "Liên hệ đặt làm Map Order", "zalo", "mint", "community-zalo") +
+          row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
           row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
           row("YouTube", "Video hướng dẫn và cập nhật", "play", "pink", "community-youtube")) +
         button("Đặt lại", "reset-app", "secondary restore-button full"),
@@ -664,6 +682,26 @@
           '<img src="preview-assets/' + image + '.png" alt="" loading="lazy" decoding="async"><span><strong>' + name + '</strong><small>' +
           summary + '</small></span>' + symbol("play") + '</button>').join("") + '</div>'
     };
+
+    function catalogBodyHtml() {
+      return (catalogKind === 'Map cờ' ? '<input class="search" id="search" type="search" aria-label="Tìm tên map" placeholder="Tìm tên map" value="' + escapeText(app.query) + '">' : '') +
+        (catalogKind === 'Map Order' ? '' : catalogHistory()) +
+        '<div id="drive-results">' + driveCatalog() + '</div>';
+    }
+    function syncCatalogSection() {
+      const orderBtn = screen.querySelector('[data-action="catalog-kind-2"]');
+      if (orderBtn) {
+        orderBtn.classList.toggle("selected", catalogKind === "Map Order");
+        orderBtn.setAttribute("aria-pressed", String(catalogKind === "Map Order"));
+      }
+      screen.querySelectorAll('[data-action="catalog-kind-0"],[data-action="catalog-kind-1"]').forEach((b, i) => {
+        const active = catalogKind === ['Map cờ', 'Mod skin'][i];
+        b.classList.toggle("selected", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      const body = screen.querySelector("#catalog-body");
+      if (body) body.innerHTML = catalogBodyHtml();
+    }
 
     function render() {
       const changedPage = screen.dataset.page !== app.page;
@@ -737,6 +775,7 @@
         return;
       }
       app.admin = true;
+      native.loadOrders();
       dialog.close();
       render();
     });
@@ -798,9 +837,10 @@
         return;
       }
       if (action.startsWith("drive-entry-")) return showPack(driveEntries[Number(action.slice(12))]);
+      if (action.startsWith("order-entry-")) return showPack(orderEntries[Number(action.slice(12))]);
       if (action.startsWith("bought-pack-")) return showPack(purchasedList()[Number(action.slice(12))]);
       if (action.startsWith("local-apply-")) return applyPack(app.bundles[Number(action.slice(12))]);
-      if (action.startsWith('catalog-kind-')) { catalogKind = ['Map cờ','Mod skin'][Number(action.slice(13))]; app.query = ''; render(); return; }
+      if (action.startsWith('catalog-kind-')) { catalogKind = ['Map cờ','Mod skin','Map Order'][Number(action.slice(13))]; app.query = ''; syncCatalogSection(); return; }
       if (action.startsWith('import-demo-kind-')) { importKind = ['Map 5v5','Map cờ','Skin'][Number(action.slice(17))]; render(); return; }
       if (action === 'import-demo-choose-z') return;
       if (action === 'import-demo-pick') { native.chooseImport(importKind); return; }
@@ -1252,6 +1292,7 @@
         if (result.error) { notice("Khôi phục thất bại", result.error); return; }
         app.pay.key = result.key || app.pay.key;
         if (Array.isArray(result.items)) app.pay.items = result.items;
+        native.loadOrders();
         render();
         notice("Đã khôi phục", "Đã đồng bộ " + app.pay.items.length + " gói đã mua cho máy này.");
         return;
@@ -1391,6 +1432,14 @@
         if (app.page === 'catalog' && catalogKind === 'Mod skin') document.querySelector('#drive-results').innerHTML = driveCatalog();
         return;
       }
+      if (event === "orders") {
+        if (Array.isArray(result.entries)) {
+          orderEntries = result.entries;
+          updateHotRanking();
+          if (app.page === 'catalog' && catalogKind === 'Map Order') syncCatalogSection();
+        }
+        return;
+      }
       if (event === "drive") {
         driveLoading = false;
         driveStatus = result.error || "";
@@ -1461,6 +1510,7 @@
     native.autoVersion();
     native.payState();
     native.loadSkins();
+    native.loadOrders();
     refreshDrive();
     let currentNoticeVer = "";
     fetch("https://sencelab-pay.thanhtrinh2k7.workers.dev/notice", { cache: "no-store" })

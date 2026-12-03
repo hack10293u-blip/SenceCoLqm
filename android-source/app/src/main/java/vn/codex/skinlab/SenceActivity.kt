@@ -475,7 +475,7 @@ class SenceActivity : ComponentActivity() {
 
         @JavascriptInterface fun applyMap(data: String) = task("apply") {
             val pack = JSONObject(data)
-            if (pack.optBoolean("paid", false) && !hasPayEntitlement(pack.optString("id"))) {
+            if ((pack.optBoolean("paid", false) || pack.optString("category") == "Map Order") && !hasPayEntitlement(pack.optString("id"))) {
                 return@task JSONObject().put("error", "Gói này cần thanh toán để mở khóa trước khi áp dụng.")
             }
             if (pack.optString("category") == "Mod skin") return@task applyOnlineSkin(pack)
@@ -711,6 +711,37 @@ class SenceActivity : ComponentActivity() {
             }
             add("SkinChess", skinFolder, root)
             root.filter { it.folder }.take(100).forEach { folder -> add(folder.name, folder.id, driveList(folder.id)) }
+            JSONObject().put("entries", entries)
+        }
+
+        @JavascriptInterface fun loadOrders() = task("orders") {
+            val allowed = if (adminSignedIn()) null else {
+                val remote = runCatching {
+                    val res = payRequest("GET", "/entitlements?deviceId=${Uri.encode(payDeviceId())}")
+                    saveCachedPay(if (res.isNull("key")) "" else res.optString("key"), res.optJSONArray("items"))
+                    res.optJSONArray("items")
+                }.getOrNull()
+                if (remote != null) {
+                    (0 until remote.length()).map { remote.optString(it) }.toSet()
+                } else {
+                    state.getStringSet("payItems", emptySet()) ?: emptySet()
+                }
+            }
+            val root = driveList(orderFolder)
+            val folders = root.filter { it.folder && (allowed == null || it.id in allowed) }.take(100)
+            val entries = JSONArray()
+            folders.forEach { folder ->
+                runCatching {
+                    val files = driveList(folder.id).filterNot { it.folder }
+                    val image = files.firstOrNull { it.name.equals("preview.png", true) } ?: return@runCatching
+                    val bundle = files.firstOrNull { it.name == targetName } ?: return@runCatching
+                    val (cleanName, _) = splitPaidName(folder.name)
+                    entries.put(JSONObject().put("name", cleanName).put("id", folder.id).put("paid", false)
+                        .put("category", "Map Order")
+                        .put("image", "https://drive.google.com/thumbnail?id=${image.id}&sz=w480")
+                        .put("bundleId", bundle.id))
+                }
+            }
             JSONObject().put("entries", entries)
         }
 
@@ -1751,6 +1782,7 @@ class SenceActivity : ComponentActivity() {
     companion object {
         private const val safTreeTarget = "saf-tree"
         private const val skinFolder = "16j1Cw6RRJFUWfzRXfQDp3kaGXh81xShg"
+        private const val orderFolder = "1nxunPuZOm1TzV9f98IZ37F1Ggbx9kLSq"
         private const val directTarget = "ldplayer-direct"
         private const val targetName = "scene_artist_autochess_01.assetbundle"
         private const val originalMapFolder = "1TzGAJ018zKwUQx375uJIPH9RGqdrSLu9"
@@ -1758,7 +1790,7 @@ class SenceActivity : ComponentActivity() {
         private const val adbTarget = "adb-wifi"
         private const val targetDocument = "primary:Android/data/com.garena.game.kgvn/files/Resources/1.64.1/assetbundle/modules/autochess/" + targetName
         private const val archiveLimit = 4L * 1024 * 1024 * 1024
-        private val externalHosts = setOf("github.com", "drive.google.com", "t.me", "tiktok.com", "www.youtube.com")
+        private val externalHosts = setOf("github.com", "drive.google.com", "t.me", "zalo.me", "tiktok.com", "www.youtube.com")
         private val driveEntry = Regex("""<a\s+href="https://drive\.google\.com/(drive/folders|file/d)/([A-Za-z0-9_-]+)[^"]*"[^>]*>[^<]*(?:<(?!/a>)[^>]+>[^<]*)*?<div class="flip-entry-title">([^<]+)</div>""")
     }
 }
