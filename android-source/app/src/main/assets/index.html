@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101017">
+  <title>SenceLab 2.4.2</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101017; --panel: #1b1a26; --border: #342e45;
+      --text: #f6f1ff; --muted: #b8afc8; --lilac: #d9bfff; --mint: #9fe5ca; --pink: #ffb8cf;
+      font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f8eef4; --panel: #fffdfd; --border: #e8deec;
+      --text: #21172b; --muted: #62546c; --lilac: #6846a0; --mint: #237458; --pink: #a7426a;
+    }
+    * { box-sizing: border-box; }
+    :root { --amber: #f6d078; }
+    :root[data-theme="light"] { --amber: #916111; }
+    body { margin: 0; min-width: 290px; color: var(--text); background: radial-gradient(ellipse at 50% 18%, #272039, #0a090f 72%); }
+    [data-theme="light"] body { background: radial-gradient(ellipse at 50% 18%, #eee4fa, #e5ddf0 72%); }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+    button:disabled { opacity: .45; cursor: default; }
+    .app { max-width: 480px; min-height: 100dvh; display: flex; flex-direction: column; margin: 0 auto; background: var(--bg); box-shadow: 0 0 90px #07060c; }
+    :root[data-ldplayer-viewport] .app { width: 100%; max-width: none; box-shadow: none; }
+    header { display: flex; align-items: center; gap: 11px; padding: max(14px, env(safe-area-inset-top)) 20px 12px; min-height: 69px; }
+    .brand { font-size: 23px; font-weight: 850; letter-spacing: -.75px; flex: 1; }
+    .brand small { display: block; font-size: 12px; font-weight: 650; color: var(--muted); letter-spacing: 0; }
+    .greeting { margin: 0 0 16px; }
+    .greeting p { margin: 0 0 5px; color: var(--muted); font-weight: 650; }
+    .greeting h1 { font-size: clamp(25px, 7vw, 34px); }
+    main { flex: 1; padding: 10px 20px 24px; }
+    h1 { margin: 0; font-size: clamp(27px, 8vw, 38px); line-height: 1.13; letter-spacing: -.045em; font-weight: 820; }
+    .intro { margin: 8px 0 17px; color: var(--muted); }
+    h2 { margin: 19px 0 9px; font-size: 17px; font-weight: 750; }
+    .cover { position: relative; display: flex; align-items: end; min-height: 230px; border: 1px solid var(--border); border-radius: 26px; overflow: hidden;
+      background: linear-gradient(105deg, #271936, #382750); }
+    .cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover:has(> img)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #130d21f5, transparent 82%); }
+    .cover-content { position: relative; z-index: 1; overflow-wrap: anywhere; }
+    .cover-content { padding: 19px; }
+    .cover h2, .cover p { color: #f6f1ff; }
+    .cover .eyebrow { color: #d9bfff; }
+    .eyebrow { font-size: 10px; letter-spacing: .2em; font-weight: 800; color: var(--lilac); }
+    .cover h2 { font-size: 34px; margin: 4px 0 0; font-weight: 850; letter-spacing: -.045em; }
+    .primary, .secondary { border-radius: 99px; min-height: 42px; padding: 8px 17px; font-size: 13px; font-weight: 780; }
+    .primary { background: var(--lilac); color: var(--bg); border: 1px solid transparent; }
+    .secondary { background: transparent; border: 1px solid var(--border); }
+    .full { display: block; width: 100%; margin-top: 11px; }
+    .restore-button { --restore-red: #ff9da7; color: var(--restore-red); border-color: var(--restore-red); }
+    [data-theme="light"] .restore-button { --restore-red: #ac233b; }
+    .restore-button:not(:disabled) { background: color-mix(in srgb, var(--restore-red) 12%, transparent); }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; }
+    .symbol, .icon-button { border: 0; border-radius: 50%; display: inline-grid; place-items: center; color: var(--accent, var(--lilac)); background: color-mix(in srgb, var(--accent, var(--lilac)) 13%, transparent); width: 40px; height: 40px; flex: none; }
+    .icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 9px; text-align: left; }
+    .card strong, .card small { display: block; overflow-wrap: anywhere; }
+    .card small { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .card .arrow { margin-left: auto; color: var(--accent, var(--lilac)); flex: none; }
+    .card[aria-pressed="true"] { border-color: var(--lilac); }
+    [data-theme="light"] .memory-methods .card { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+    .memory-method { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+    .memory-method .icon-button { margin-bottom: 9px; justify-self: center; }
+    .memory-help-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .memory-help-heading h2 { margin: 0; }
+    .memory-help-copy { color: var(--muted); }
+    .adb-steps { padding-left: 22px; color: var(--muted); }
+    .adb-status { padding: 11px; border: 1px solid var(--border); border-radius: 12px; }
+    .guide-list { display: grid; gap: 10px; margin-top: 16px; }
+    .guide-card { display: grid; grid-template-columns: minmax(60px, 27%) minmax(0, 1fr) 34px; gap: 10px; align-items: center; padding: 9px; margin: 0; }
+    .guide-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+    .guide-card .symbol { width: 34px; height: 34px; }
+    .hot-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(124px, 39%); gap: 10px; overflow-x: auto; padding: 4px 0 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .hot-list::-webkit-scrollbar { display: none; }
+    .hot-list .pack-tile { margin: 0; scroll-snap-align: start; }
+    .hot-list .pack-tile strong { padding-bottom: 0; }
+    .hot-list .pack-tile small { padding: 0 12px 9px; }
+    .hot-list .pack-tile:focus-visible { outline-offset: -3px; }
+    .support-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
+    .support-row + .support-row { border-top: 1px solid var(--border); }
+    .support-row small { display: block; color: var(--muted); }
+    .support-row button { flex: none; padding-inline: 11px; }
+    button.card:hover, .secondary:hover, .icon-button:hover { border-color: var(--lilac); filter: brightness(1.15); }
+    nav { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--border); padding: 4px 5px max(5px, env(safe-area-inset-bottom)); background: var(--panel); }
+    nav[hidden] { display: none; }
+    nav button { min-height: 68px; border: 0; background: none; color: var(--muted); font-size: 13px; display: grid; place-items: center; align-content: center; gap: 5px; padding: 4px 0; }
+    nav button span:first-child { width: 62px; height: 36px; border-radius: 99px; display: grid; place-items: center; }
+    nav button svg { width: 25px; height: 25px; }
+    nav button span:last-child { min-height: 26px; display: grid; place-items: start center; padding: 0 2px; line-height: 1.15; }
+    .pack-tile small { display: block; text-align: center; padding: 0 10px 10px; }
+    .free-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #16a34a; color: #fff; vertical-align: middle; }
+    .pay-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .pay-head h2 { margin: 0; }
+    .pay-timer { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #d97706; white-space: nowrap; }
+    .pay-timer.urgent { background: rgba(239, 68, 68, 0.16); color: #dc2626; }
+    .pay-box { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; font-size: 13px; }
+    .pay-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pay-row span:first-child { color: var(--muted); }
+    .pay-qr { width: 100%; max-width: 280px; max-height: none; border-radius: 14px; display: block; margin: 0 auto 10px; background: #fff; }
+    .pay-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .pay-actions button { padding-inline: 6px; font-size: 13px; }
+    nav button[aria-current="page"] { color: var(--text); font-weight: 750; }
+    nav button[aria-current="page"] span:first-child { color: var(--bg); background: var(--lilac); }
+    .search { width: 100%; min-height: 46px; padding: 10px 13px; color: var(--text); border: 1px solid var(--border); background: var(--panel); border-radius: 15px; }
+    .pack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .pack-tile { display: block; overflow: hidden; padding: 0; text-align: left; }
+    .pack-tile img { width: 100%; aspect-ratio: 1; display: block; object-fit: cover; }
+    .pack-tile strong { padding: 9px 12px; display: block; }
+    .pack-grid > p { grid-column: 1 / -1; }
+    .upload { text-align: center; display: block; padding: 24px 17px; }
+    .upload .symbol { width: 60px; height: 60px; }
+    .upload .icon { width: 25px; height: 25px; }
+    .upload p { overflow-wrap: anywhere; }
+    .import-history { list-style: none; margin: 0; padding: 0; }
+    .import-history li { padding: 10px 12px; overflow-wrap: anywhere; }
+    .import-history li span { flex: 1; min-width: 0; }
+    .import-history button { flex: none; color: var(--pink); }
+    .muted { color: var(--muted); }
+    dialog { width: min(400px, calc(100% - 34px)); max-height: 88dvh; border: 1px solid var(--border); border-radius: 24px; background: var(--panel); color: var(--text); padding: 19px; }
+    dialog::backdrop { background: #09070cd6; }
+    dialog h2 { margin: 6px 0 9px; font-size: 25px; overflow-wrap: anywhere; }
+    dialog p { margin: 7px 0; }
+    dialog img { width: 100%; max-height: 47dvh; object-fit: contain; border-radius: 13px; display: block; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; flex-wrap: wrap; }
+    .pass-label { display: block; font-weight: 750; margin: 12px 0 5px; }
+    .pass-error { color: var(--pink); font-size: 13px; }
+    [data-theme="light"] .app {
+      background: radial-gradient(ellipse at 4% 0%, #ddd4ff, transparent 62%),
+        radial-gradient(ellipse at 100% 14%, #ffdbe9, transparent 59%),
+        radial-gradient(ellipse at 100% 100%, #edf7d5, transparent 60%),
+        linear-gradient(160deg, #ffecdf, #eee5ff);
+    }
+    [data-theme="light"] .primary { background: #7860b5; color: #ffffff; }
+    [data-theme="light"] nav { background: #fffcff; border-color: #e2d6eb; }
+    [data-theme="light"] nav button { color: #62546c; }
+    [data-theme="light"] nav button[aria-current="page"] { color: #5c448e; }
+    [data-theme="light"] nav button[aria-current="page"] span:first-child { color: #ffffff; background: #7860b5; }
+    [data-theme="light"] .app-profile::before { background: linear-gradient(100deg, #dbd2ff, #f9dcea); }
+    .feedback { color: var(--mint); margin-top: 12px; }
+    .app-profile, .settings-group { border: 1px solid var(--border); border-radius: 22px; background: var(--panel); margin-bottom: 13px; }
+    .app-profile { position: relative; overflow: hidden; padding: 22px 14px 16px; text-align: center; }
+    .app-profile::before { content: ""; position: absolute; inset: 0 0 auto; height: 65px; background: linear-gradient(105deg, #38274f, #614175); }
+    .app-profile .symbol { position: relative; width: 62px; height: 62px; color: #d9bfff; background: #211b31; box-shadow: 0 0 0 4px var(--panel); }
+    .app-profile .icon { width: 29px; height: 29px; }
+    .app-profile .admin-trigger { color: #ffd477; background: #332443; }
+    .app-profile h2 { margin: 8px 0 2px; font-size: 24px; letter-spacing: -.03em; }
+    .app-profile p { margin: 0; color: var(--muted); font-size: 12px; }
+    .settings-group { padding: 12px 13px 3px; }
+    .settings-group h2 { margin: 0 0 2px; color: var(--muted); font-size: 13px; }
+    .settings-group .card { border: 0; border-radius: 0; padding: 10px 0; margin: 0; }
+    .settings-group .card + .card { border-top: 1px solid var(--border); }
+    .settings-group .card > span:nth-child(2) { flex: 1; min-width: 0; }
+    .settings-group button.card:hover { filter: none; color: var(--lilac); }
+    @keyframes content-enter {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes dialog-enter {
+      from { opacity: 0; transform: translateY(10px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes backdrop-enter {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    main:not([data-page="settings"]) > :first-child { animation: content-enter 150ms ease-out; }
+    dialog[open] { animation: dialog-enter 190ms ease-out; }
+    dialog[open]::backdrop { animation: backdrop-enter 160ms ease-out; }
+    button, nav button span:first-child {
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+    .pack-tile img, .guide-card img { transition: filter 180ms ease; }
+    @media (hover: hover) {
+      button.card:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 5px 14px #18102022; }
+      .pack-tile:hover img, .guide-card:hover img { filter: saturate(1.12) brightness(1.06); }
+    }
+    button:not(:disabled):active { transform: scale(.97); }
+    @media (prefers-reduced-motion: reduce) {
+      main:not([data-page="settings"]) > :first-child, dialog[open], dialog[open]::backdrop { animation: none; }
+      button, nav button span:first-child, .pack-tile img, .guide-card img { transition: none; }
+      button.card:not(:disabled):hover, button:not(:disabled):active { transform: none; }
+    }
+      /* SenceLab 1.5 */
+    :root {
+      --fx-glow: #b389ff45; --fx-edge: #c3a0fa73;
+      --fx-tint: #a56bf519; --fx-sheen: #e3c3ff24; --fx-glass: #211a30e8;
+      --fx-badge: linear-gradient(140deg, #382658, #211a30 63%, #442344);
+    }
+    :root[data-theme="light"] {
+      --fx-glow: #8452be36; --fx-edge: #a680cd84;
+      --fx-tint: #bd8aee17; --fx-sheen: #fff8ffe0; --fx-glass: #fffbfff0;
+      --fx-badge: linear-gradient(145deg, #fff4fb, #eadbff 62%, #f5dbea);
+    }
+    header > .symbol, header > .icon-button {
+      background: var(--fx-badge);
+      box-shadow: inset 0 1px 0 var(--fx-sheen), 0 3px 12px var(--fx-glow);
+    }
+    .card, .settings-group, .app-profile {
+      background-image: linear-gradient(145deg, var(--fx-tint), transparent 58%);
+      box-shadow: inset 0 1px 0 var(--fx-sheen);
+    }
+    dialog {
+      background: linear-gradient(145deg, var(--fx-tint), transparent 68%), var(--fx-glass);
+      box-shadow: inset 0 1px 0 var(--fx-sheen), 0 16px 38px #160d273d, 0 0 18px var(--fx-glow);
+    }
+    .primary {
+      background-image: linear-gradient(115deg, var(--fx-sheen), transparent 60%);
+      box-shadow: inset 0 1px 0 var(--fx-sheen), 0 3px 12px var(--fx-glow);
+    }
+    nav button[aria-current="page"] span:first-child {
+      box-shadow: inset 0 1px 0 #ffffff6b, 0 2px 10px var(--fx-glow);
+    }
+    .search:focus-visible { box-shadow: 0 0 0 4px var(--fx-glow); }
+    .cover-content { isolation: isolate; }
+    .cover-content::after {
+      content: ""; position: absolute; inset: 0 0 auto; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--fx-sheen), var(--fx-edge), transparent);
+      opacity: 0; pointer-events: none;
+    }
+    @keyframes sl11-sweep {
+      from { transform: translateX(-55%); opacity: 0; }
+      45% { opacity: .9; }
+      to { transform: translateX(55%); opacity: 0; }
+    }
+    @keyframes sl11-tab {
+      from { opacity: .72; transform: scale(.89); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @media (hover: hover) {
+      button.card:not(:disabled):hover, .primary:not(:disabled):hover {
+        border-color: var(--fx-edge);
+        box-shadow: 0 5px 15px var(--fx-glow);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      nav button[aria-current="page"] span:first-child { animation: sl11-tab 190ms ease-out; }
+    }
+    /* Blur is limited to fine-pointer displays and one open layer. */
+    [data-action] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .permission-detail { display: grid; gap: 5px; margin: 8px 0 0; }
+    .permission-detail div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    .permission-detail dt { font-weight: 750; }
+    .permission-detail dd { margin: 0; color: var(--muted); }
+    .permission-detail .ready { color: var(--mint); font-weight: 750; }
+    @keyframes badge-in {
+      from { opacity: .55; transform: scale(.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      header .brand-mark { animation: badge-in 230ms ease-out; }
+      main[data-page="home"] .cover, main[data-page="permissions"] > .card:first-of-type {
+        animation: content-enter 210ms 45ms ease-out both;
+      }
+    }
+    html, body { overscroll-behavior: none; }
+    .hot-list { overscroll-behavior-x: none; }
+    @media (hover: none) {
+      button { transition: transform 110ms ease, background-color 110ms ease; }
+    }
+    main[data-page="settings"] button.card:not(:disabled):is(:hover, :active) {
+      transform: none;
+      box-shadow: var(--settings-row-shadow, inset 0 1px 0 var(--fx-sheen));
+    }
+    :root[data-theme="dark"] .settings-group h2 + .card {
+      --settings-row-shadow: none;
+      box-shadow: var(--settings-row-shadow);
+    }
+    header > .brand-mark { overflow: hidden; background: #000; }
+    .brand-mark img { display: block; width: 86%; height: 86%; min-width: 0; min-height: 0; object-fit: cover; object-position: 50% 46%; }
+      @media (prefers-reduced-motion: no-preference) {
+      main:not([data-page="settings"]) > * { animation: content-enter 180ms ease-out both; }
+      main:not([data-page="settings"]) > :nth-child(2) { animation-delay: 20ms; }
+      main:not([data-page="settings"]) > :nth-child(3) { animation-delay: 35ms; }
+      button { transition: transform 120ms ease-out, background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
+      button:active { transform: scale(.98); }
+      dialog[open] { animation: dialog-enter 180ms ease-out; }
+    }
+    progress { accent-color: var(--mint); border-radius: 8px; height: 8px; }
+    .permission-summary { padding: 23px; min-height: 185px; margin: 18px 0; background: linear-gradient(120deg, var(--panel), color-mix(in srgb, var(--lilac) 16%, var(--panel))); }
+    .permission-summary h2 { font-size: 24px; margin: 12px 0; }
+    .permission-summary .permission-detail { font-size: 14px; gap: 10px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .permission-summary { animation: content-enter 220ms ease-out both; }
+      .memory-method { animation: content-enter 180ms ease-out both; }
+      .search { transition: border-color 160ms ease, box-shadow 160ms ease; }
+    }
+    .permission-status { min-height: 95px; padding: 24px; display: flex; align-items: center; gap: 13px; margin: 12px 0; font-size: 17px; }
+    .status-dot { width: 13px; height: 13px; border-radius: 50%; flex: none; background: #c34b60; }
+    .status-dot.green { background: #2eaa7a; box-shadow: 0 0 0 5px #2eaa7a18; }
+    .status-dot.yellow { background: #d5a12e; box-shadow: 0 0 0 5px #d5a12e18; }
+    .status-dot.red { box-shadow: 0 0 0 5px #c34b6018; }
+    .memory-help-copy { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+    dialog { overflow-x: hidden; }
+    .reset-link { position: absolute; z-index: 2; right: 15px; top: 15px; background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 5px 10px; color: var(--muted); font-size: 12px; }
+    .support-row small b { color: var(--text); font-weight: 800; }
+    .cover::before { content: ''; pointer-events: none; position: absolute; z-index: 2; inset: -90% -40%; background: linear-gradient(115deg, transparent 42%, #ffffff20 48%, #ffffff35 50%, transparent 57%); transform: translateX(-75%); }
+    @media (prefers-reduced-motion: no-preference) {
+      .cover::before { animation: cover-sheen 8s ease-in-out infinite; }
+      @keyframes cover-sheen { 0%, 65% { transform: translateX(-75%); } 90%, 100% { transform: translateX(75%); } }
+    }
+    .permission-status { flex-wrap: wrap; }
+    .permission-status > strong { flex: 1; min-width: 0; }
+    .permission-status > button { flex-basis: 100%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .status-dot { animation: status-pulse 2.8s ease-in-out infinite; }
+      .status-dot.yellow { animation-duration: 1.9s; }
+      .status-dot.red { animation-duration: 3.5s; }
+      @keyframes status-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .58; transform: scale(.85); } }
+    }
+    .support-row button { flex: 0 0 100px; width: 100px; min-height: 42px; white-space: nowrap; }
+    .support-row > div { min-width: 0; overflow-wrap: anywhere; }
+    main[data-page="access"] > *, main[data-page="permissions"] > *, .memory-method { animation: none !important; }
+
+    .import-kind-tabs { display:flex; gap:10px; margin:20px 0; }
+    .import-kind { flex:1; padding:13px 6px; border-radius:17px; font-weight:700; border:1px solid var(--border); background:var(--panel); color:var(--text); transition:background .18s,box-shadow .18s; }
+    .import-kind.kind-0 { color:#8060bc; background:color-mix(in srgb,var(--lilac) 23%,var(--panel)); }
+    .import-kind.kind-1 { color:#267b65; background:color-mix(in srgb,var(--mint) 28%,var(--panel)); }
+    .import-kind.kind-2 { color:#a94572; background:color-mix(in srgb,var(--pink) 28%,var(--panel)); }
+    .import-kind.selected { box-shadow:inset 0 0 0 2px currentColor; }
+    .import-picker { padding:24px; text-align:center; }
+    .import-picker .symbol { margin:auto; }
+    .import-picker h2 { margin:12px 0 4px; }
+    .import-picker p { margin:0 0 20px; }
+    .import-demo-list { padding:0; list-style:none; display:grid; gap:14px; }
+    .import-demo-list li { margin:0; padding:16px; display:flex; align-items:center; gap:12px; border-radius:25px; }
+    .import-demo-info { flex:1; min-width:0; }
+    .import-demo-info strong { display:block; font-size:16px; font-weight:550; overflow-wrap:anywhere; }
+    .import-demo-info small { display:block; color:var(--muted); margin-top:7px; font-size:13px; }
+    .import-demo-actions { display:flex; gap:10px; flex:none; }
+    .import-demo-actions button { padding:12px 18px; min-height:48px; }
+    @media(max-width:360px){.import-demo-list li{padding:12px;gap:8px}.import-demo-actions{gap:6px}.import-demo-actions button{padding:10px 12px}}
+  
+    .import-tools { display:flex; align-items:center; gap:9px; margin:22px 0 28px; }
+    .import-tools > button, .import-route { border-radius:999px; min-height:48px; background:#7b60b5; color:#fff; border:1px solid rgba(255,255,255,.38); box-shadow:inset 0 2px 0 rgba(255,255,255,.26),0 4px 14px rgba(100,67,155,.18); font:inherit; font-size:14px; font-weight:600; }
+    .import-tools > button { flex:0 0 auto; padding:11px 17px; }
+    .import-route { flex:1; width:0; min-width:0; padding:11px 14px; text-overflow:ellipsis; }
+    .import-route option { background:var(--panel); color:var(--text); }
+    @media(max-width:360px){.import-tools{gap:6px}.import-tools > button{padding-inline:12px}.import-route{padding-inline:10px;font-size:12px}}
+      .skin-library-empty { padding:32px 20px; text-align:center; }
+    .skin-library-empty .symbol { margin:0 auto; }
+  
+    .catalog-subtitle { display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:20px; }
+    .catalog-subtitle .intro { margin:0; flex:1; }
+    .catalog-subtitle .history-text { flex:none; padding:5px 0 5px 8px; border:0; border-radius:0; background:none; box-shadow:none; color:#77b9ee; font:inherit; font-weight:600; white-space:nowrap; }
+    .catalog-subtitle .history-text:hover { color:#4d9bda; }
+    .history-placeholder { display:grid; place-items:center; aspect-ratio:1; background:var(--panel); color:var(--lilac); }
+    .history-placeholder .icon { width:46px; height:46px; }
+      .skin-active { display:inline-block; margin-top:10px; padding:5px 10px; border-radius:9px; font-size:13px; font-weight:700; line-height:1.5; color:#9ff3d4; background:rgba(8,32,29,.88); border:1px solid rgba(159,243,212,.38); text-shadow:none; }
+  
+    .settings-title { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px; }
+    .settings-title h1 { margin:0; }
+    .support-qr-button { color:#7961ba;background:var(--panel);flex:none; }
+    dialog.qr-dialog { width:min(82vw,320px);padding:12px;overflow:hidden; }
+    .qr-dialog h2 { font-size:20px;text-align:center;margin:0 0 16px; }
+    .qr-window { position:relative;aspect-ratio:422/545;overflow:hidden;width:100%;border-radius:15px;background:white; }
+    .qr-window img { position:absolute;left:-18.01%;top:-34.86%;width:135.78%;max-width:none;max-height:none;height:auto;margin:0;border:0;border-radius:0; }
+    .adb-overview { padding:20px;background:color-mix(in srgb,var(--mint) 16%,var(--panel)); }
+    .adb-overview p { margin:8px 0 0;color:var(--muted); }
+    .adb-step { display:flex;gap:13px;padding:20px;margin-top:14px; }
+    .adb-step > div { flex:1;min-width:0; }
+    .adb-step h2 { margin:0 0 7px;font-size:18px; }
+    .adb-step p { margin:0 0 12px;color:var(--muted); }
+    .adb-step-number { display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--mint);color:#18372f;font-weight:700; }
+    .adb-mode-options { display:grid;gap:10px; }
+    .adb-mode { text-align:left;padding:13px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--text); }
+    .adb-mode strong,.adb-mode small { display:block; }
+    .adb-mode small { color:var(--muted);margin-top:5px; }
+    .adb-mode.selected { border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--panel)); }
+    .adb-ready { color:#27876b;font-weight:700; }
+      .skin-status { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+    .skin-remove { padding:5px 11px;min-height:30px;margin-top:10px;border-radius:9px;font-size:13px;font-weight:700;color:#ffd2d8;background:#6c2536;border:1px solid #c8697b;box-shadow:none; }
+    .dialog-actions .skin-remove { margin-top:0;padding:10px 18px; }
+      .bank-fix-button { margin-top:12px; }
+      .skin-check { color:#62ed9c;font-size:16px;margin-left:5px;font-weight:800; }
+      .shizuku-card { display:block; padding:18px; border-radius:22px; }
+      .shizuku-head { display:flex; align-items:center; gap:10px; font-size:17px; }
+      .shizuku-head .icon { color:var(--lilac); flex:none; }
+      .shizuku-card p { color:var(--muted); margin:10px 0 16px; }
+      .shizuku-actions { display:grid; gap:10px; }
+      .shizuku-actions button { margin-top:0; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+      .pair-banner { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:18px; margin-bottom:10px; }
+      .pair-banner.warn { background:color-mix(in srgb, #c93b3b 24%, var(--panel)); border-color:color-mix(in srgb, #e05a5a 45%, var(--border)); }
+      .pair-banner.warn .icon { color:#ff9da7; }
+      [data-theme="light"] .pair-banner.warn { background:#fde8ea; border-color:#e8b4ba; }
+      [data-theme="light"] .pair-banner.warn .icon { color:#ac233b; }
+      .pair-banner p { margin:0; font-size:13.5px; line-height:1.45; }
+      .pair-banner p + p { margin-top:8px; }
+      .pair-step { display:flex; align-items:flex-start; gap:14px; padding:10px 2px; }
+      .pair-num { width:24px; height:24px; border-radius:50%; border:1.5px solid var(--muted); color:var(--muted); display:grid; place-items:center; font-size:12px; font-weight:750; flex:none; margin-top:2px; }
+      .pair-step p { margin:0; font-size:14px; line-height:1.5; }
+      .pair-note { color:var(--pink); margin-top:10px !important; }
+      .pair-step .primary { margin-top:12px; display:inline-flex; align-items:center; gap:8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header id="header"></header>
+    <main id="screen"></main>
+    <nav id="tabs" aria-label="Điều hướng chính"></nav>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  
+<script>
+    const paths = {
+      close: '<path d="m6 6 12 12M6 18 18 6"/>',
+      qr: '<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM19 15h2v6h-6v-2M12 3v6M3 12h6m3 0h3m3 0h3M12 15v6"/>',
+      bolt: '<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>',
+      home: '<path d="m3 11 9-8 9 8M5 9v11h5v-6h4v6h5V9"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+      file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 10v7m-3-3 3 3 3-3"/>',
+      reset: '<path d="M3 12a9 9 0 1 1 3 7M3 5v7h7"/>',
+      wrench: '<path d="M21 6a5 5 0 0 1-6.5 5.5l-8 8a2 2 0 0 1-3-3l8-8A5 5 0 0 1 17 2l-3 3 4 4 3-3Z"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="m10 2-.6 2.7-2.5 1.4-2.7-.8-2 3.4 2 2v2.8l-2 2 2 3.4 2.7-.8 2.5 1.4.6 2.5h4l.6-2.5 2.5-1.4 2.7.8 2-3.4-2-2v-2.8l2-2-2-3.4-2.7.8-2.5-1.4L14 2z"/>',
+      left: '<path d="m15 5-7 7 7 7"/>',
+      right: '<path d="m9 5 7 7-7 7"/>',
+      star: '<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9z"/>',
+      map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/>',
+      target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>',
+      link: '<path d="M9 15l6-6m-5 8-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2-2 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
+      wifi: '<path d="M3 9a14 14 0 0 1 18 0m-15 4a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0m-3 3h.01"/>',
+      moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
+      alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/>',
+      crown: '<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5zM5 16h14"/>',
+      tiktok: '<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 3 3 5 6 5"/>',
+      telegram: '<path d="m3 11 18-7-4 16-6-5-4 3 1-5 9-6-11 5z"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+      play: '<path d="m9 5 11 7-11 7z"/>',
+      people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m0-15a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 5v1"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
+    };
+    const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
+    const symbol = (name, color = "lilac") => '<span class="symbol" style="--accent:var(--' + color + ')">' + icon(name) + '</span>';
+    const escapeText = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    const native = window.SenceAndroid;
+    if (native && location.pathname === '/android_asset/index.html' && native.isLdPlayer()) {
+      document.documentElement.setAttribute('data-ldplayer-viewport', '');
+    }
+    let driveEntries = [];
+    let driveStatus = "";
+    let driveLoading = false;
+    let queryFrame = 0;
+    let usedMaps = [];
+    let applying = false;
+    let memoryStatus = "Đang kiểm tra quyền bộ nhớ…";
+    let memoryDetails = null;
+    let lastHomeBack = 0;
+    let awaitingMemory = false;
+    let adbSetupMessage = "";
+    let resetTimer = null;
+    let cacheBytes = 0;
+    const cacheLabel = () => (cacheBytes / 1048576).toFixed(1) + " MB";
+    let historyCollapsed = false;
+    try { usedMaps = JSON.parse(localStorage.getItem("sence.2.4.1.usedMaps") || localStorage.getItem("sence.2.4.0.usedMaps") || localStorage.getItem("sence.2.3.9.usedMaps") || localStorage.getItem("sence.2.3.8.usedMaps") || localStorage.getItem("sence.2.3.7.usedMaps") || localStorage.getItem("sence.2.3.6.usedMaps") || localStorage.getItem("sence.2.3.5.usedMaps") || localStorage.getItem("sence.2.3.4.usedMaps") || localStorage.getItem("sence.2.3.3.usedMaps") || localStorage.getItem("sence.2.3.2.usedMaps") || localStorage.getItem("sence.2.3.1.usedMaps") || localStorage.getItem("sence.2.3.0.usedMaps") || localStorage.getItem("sence.2.2.9.usedMaps") || localStorage.getItem("sence.2.2.8.usedMaps") || localStorage.getItem("sence.2.2.7.usedMaps") || localStorage.getItem("sence.2.2.6.usedMaps") || localStorage.getItem("sence.2.2.5.usedMaps") || localStorage.getItem("sence.2.2.4.usedMaps") || localStorage.getItem("sence.2.2.3.usedMaps") || localStorage.getItem("sence.2.2.2.usedMaps") || localStorage.getItem("sence.2.2.1.usedMaps") || localStorage.getItem("sence.2.2.0.usedMaps") || "[]"); } catch {}
+    const app = {
+      page: "home", origins: {}, mode: "", pack: null, bundles: [], pending: null,
+      query: "", feedback: "", dark: false, admin: false
+    };
+    try { app.dark = localStorage.getItem("skinlab.theme") === "dark"; app.bundles = JSON.parse(native.listBundles()); app.pack = JSON.parse(native.active() || "null"); } catch {}
+    app.admin = native.isAdmin();
+    let importKind = 'Map cờ';
+    let catalogKind = 'Map cờ';
+    let skinEntries = [];
+    let demoImports = app.bundles;
+    let importRoute = "garena";
+    let skinLoading = true;
+    let skinError = '';
+
+    app.skinActive = native.skinActive();
+    app.pay = { key: "", items: [], defaultPrice: 20000, overrides: {} };
+    let payPollTimer = null;
+    let payCountdownTimer = null;
+    let currentPayOrder = null;
+    function stopPayPoll() {
+      if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
+      if (payCountdownTimer) { clearInterval(payCountdownTimer); payCountdownTimer = null; }
+    }
+    function itemPrice(pack) {
+      if (!pack?.paid || pack.category === "Mod skin") return 0;
+      const o = app.pay.overrides?.[pack.id];
+      if (o === 0) return 0;
+      return Number.isInteger(o) && o >= 1000 ? o : (app.pay.defaultPrice || 20000);
+    }
+    function isOwned(pack) { return itemPrice(pack) === 0 || app.admin || app.pay.items.includes(pack.id); }
+    function priceBadge(pack) {
+      if (itemPrice(pack) === 0) return "";
+      return '<small class="muted">' + (isOwned(pack) ? 'Đã mở khóa' : downloadCount.format(itemPrice(pack)) + 'đ') + '</small>';
+    }
+    let hotPacks = [];
+    let onlineDownloads = null;
+    const downloadCount = new Intl.NumberFormat("vi-VN");
+    const guides = [
+      ["Kết nối Shizuku", "Xem cách cấp quyền qua Shizuku.", "Bật Shizuku trên thiết bị. Trong tab Quyền, mở Cấp quyền bộ nhớ, chọn Shizuku rồi xác nhận yêu cầu cấp quyền.", "bang"],
+      ["Cấp quyền trên LDPlayer", "Xem cách cấp quyền trực tiếp hoặc qua ZArchiver.", "Mở Cấp quyền bộ nhớ trong tab Quyền. Chọn LDPlayer trực tiếp hoặc bấm dấu chấm than cạnh mục này để chọn tệp bằng ZArchiver.", "guong"],
+      ["Áp dụng map từ Kho Map", "Xem trước map và nhập pass.", "Chọn một map trong Kho Map, nhập pass của map rồi bấm Áp dụng. Map đang dùng sẽ xuất hiện trên Trang chủ.", "sakura"],
+      ["Nhập tệp", "Nhập Map 5v5, Map cờ hoặc Skin.", "Map cờ nhận .assetbundle, Map 5v5 và Skin nhận .zip có cấu trúc Resources/1.64.1. Đặt tên, lưu rồi bấm Áp dụng cạnh tệp.", "hai-tac"],
+      ["Gỡ map đang dùng", "Đặt lại map trên Trang chủ.", "Trên Trang chủ, bấm Gỡ map đang dùng rồi xác nhận. Thẻ map sẽ trở về trạng thái chưa áp dụng.", "guong"],
+    ];
+    const tabs = [
+      ["home", "Trang chủ", "home"], ["catalog", "Kho", "grid"],
+      ["import", "Nhập", "file"], ["permissions", "Quyền", "wrench"],
+      ["settings", "Cài đặt chung", "settings"]
+    ];
+    const memoryMethods = [
+      ["Shizuku", "Ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab.", "link", "lilac", "Bấm vào mục Shizuku để ghép nối và khởi động qua Gỡ lỗi không dây ngay trong SenceLab (Android 11+), hoặc khởi động qua máy tính. Khi Shizuku chạy, bấm Bắt đầu và cho phép cấp quyền."],
+      ["LDPlayer trực tiếp", "Cấp quyền bộ nhớ và ghi thẳng tệp trên Android 9.", "file", "mint", "Cho phép SenceLab truy cập bộ nhớ. App ghi trực tiếp tệp map tại đường dẫn cố định trên Android 9 trở xuống."],
+    ];
+    const contactLinks = {
+      "community-telegram": "https://t.me/ttt_cth",
+      "community-tiktok": "https://tiktok.com/@autochess.lqm",
+      "community-youtube": "https://www.youtube.com/@battuthanhthan",
+    };
+    const screen = document.querySelector("#screen");
+    const header = document.querySelector("#header");
+    const nav = document.querySelector("#tabs");
+    const dialog = document.querySelector("#dialog");
+    const title = (name, subtitle) => '<h1>' + name + '</h1><p class="intro">' + subtitle + '</p>';
+    const row = (label, detail, glyph, color, action = "", pressed = null) => {
+      const tag = action ? "button" : "div";
+      return '<' + tag + ' class="card" style="--accent:var(--' + color + ')"' +
+        (action ? ' data-action="' + action + '"' : '') +
+        (pressed !== null ? ' aria-pressed="' + pressed + '"' : '') + '>' +
+        symbol(glyph, color) + '<span><strong>' + escapeText(label) + '</strong><small>' + escapeText(detail) +
+        '</small></span>' + (action && pressed === null ? '<span class="arrow">' + icon("right") + '</span>' : '') +
+        '</' + tag + '>';
+    };
+    const button = (label, action, classes = "primary", disabled = false) =>
+      '<button class="' + classes + '" data-action="' + action + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+    const group = (label, content) => '<section class="settings-group"><h2>' + label + '</h2>' + content + '</section>';
+    const supportRow = (label, detail, actionLabel, action) =>
+      '<div class="support-row"><div><strong>' + label + '</strong><small>' + detail + '</small></div>' +
+      button(actionLabel, action, "secondary") + '</div>';
+
+    function go(page, useBack = false) {
+      lastHomeBack = 0;
+      if (useBack) app.origins[page] = app.page;
+      if (page === "settings") native.cacheSize();
+      if (page === "catalog" && !driveEntries.length && !driveStatus) refreshDrive();
+      app.page = page;
+      app.feedback = "";
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function back() {
+      go(app.origins[app.page] || "home");
+    }
+
+    function purchasedList() {
+      return [...driveEntries, ...skinEntries].filter(p => p?.id && app.pay.items.includes(p.id));
+    }
+
+    function hotRanking() {
+      const owned = purchasedList();
+      if (!owned.length) return '<p class="muted">' +
+        (driveLoading && !driveEntries.length ? "Đang tải danh sách…" : "Chưa có map nào đã mua.") + '</p>';
+      return '<div class="pack-grid">' + owned.map((pack, index) =>
+        '<button class="card pack-tile" data-action="bought-pack-' + index + '"><img src="' +
+        escapeText(pack.image) + '" alt="" loading="lazy" decoding="async"><strong>' +
+        escapeText(pack.name) + '</strong><small>Đã mua</small></button>').join("") + '</div>';
+    }
+
+    function driveCatalog() {
+      if (catalogKind === 'Mod skin') return (skinLoading ? '<p class="muted">Đang tải Mod skin…</p>' : skinError ? '<p class="muted">' + escapeText(skinError) + '</p>' : '') + (!skinLoading && !skinError && !skinEntries.length ? '<p class="muted">Chưa có Mod skin.</p>' : '') + '<div class="pack-grid">' + skinEntries.map((entry,index) => '<button class="card pack-tile" data-action="skin-entry-' + index + '"><img src="' + escapeText(entry.image) + '" alt="Ảnh xem trước SkinChess" loading="lazy"><strong>' + escapeText(entry.name) + '</strong>' + priceBadge(entry) + '</button>').join('') + '</div>';
+
+      const query = app.query.trim().toLocaleLowerCase("vi");
+      const entries = driveEntries.map((entry, index) => ({ ...entry, index }))
+        .filter(entry => entry.name.toLocaleLowerCase("vi").includes(query));
+      return (driveStatus ? '<p class="muted">' + escapeText(driveStatus) + '</p>' : '') +
+        '<div class="pack-grid">' + entries.map(entry =>
+          '<button class="card pack-tile" data-action="drive-entry-' + entry.index + '">' +
+          '<img src="' + escapeText(entry.image) + '" alt="" loading="lazy" decoding="async"><strong>' + escapeText(entry.name) + '</strong>' + priceBadge(entry) + '</button>').join("") + '</div>' +
+        (!entries.length && !driveStatus ? '<p class="muted">Không tìm thấy map phù hợp.</p>' : '') +
+        button("Làm mới danh mục", "drive-refresh", "secondary full");
+    }
+    function catalogHistory() {
+      if (!usedMaps.length) return '';
+      return '<section class="catalog-history"><h2>Lịch sử dùng</h2><div class="hot-list">' +
+        usedMaps.map((item, index) => {
+          const pack = [...driveEntries, ...skinEntries].find(entry => entry.id === item.id) || item;
+          return '<button class="card pack-tile" data-action="history-pack-' + index + '">' +
+            (pack.image ? '<img src="' + escapeText(pack.image) + '" alt="" loading="lazy">' : '<span class="history-placeholder">' + icon('map') + '</span>') +
+            '<strong>' + escapeText(pack.name) + '</strong></button>';
+        }).join('') + '</div></section>';
+    }
+    const screens = {
+      home: () => '<div class="greeting"><p>Chào bạn 👋</p><h1>Chúc bạn một ngày tốt lành.</h1></div>' +
+        '<section class="cover">' + (app.pack?.image ? '<img src="' + app.pack.image + '" alt="">' : "") +
+        '<div class="cover-content"><div class="eyebrow">File mod đang dùng</div><h2>' +
+        escapeText(app.pack?.name || "Chưa áp dụng file mod") + '</h2>' + (app.skinActive ? '<div class="skin-status"><small class="skin-active">Skin <span class="skin-check" aria-label="đang áp dụng">✓</span></small>' + button('Xóa','skin-remove','skin-remove') + '</div>' : '') + '</div></section>' +
+        button("Gỡ mod", "restore", "secondary full restore-button", applying) +
+        '<h2>Trạng thái</h2><div id="home-permissions">' + homePermissions() + '</div>' +
+        '<section aria-labelledby="hot-title"><h2 id="hot-title">Map đã mua</h2><div id="hot-results" aria-live="polite">' +
+        hotRanking() + '</div></section>',
+      catalog: () => title("Kho", "Khám phá map cờ và mod skin.") +
+        '<div class="import-kind-tabs" role="group" aria-label="Danh mục kho">' + ['Map cờ','Mod skin'].map((kind,i) => '<button class="import-kind kind-' + (i === 0 ? 1 : 2) + (catalogKind === kind ? ' selected' : '') + '" data-action="catalog-kind-' + i + '" aria-pressed="' + (catalogKind === kind) + '">' + kind + (i === 1 ? '<span class="free-tag">Free</span>' : '') + '</button>').join('') + '</div>' +
+        (catalogKind === 'Map cờ' ? '<input class="search" id="search" type="search" aria-label="Tìm tên map" placeholder="Tìm tên map" value="' + escapeText(app.query) + '">' : '') +
+        catalogHistory() +
+        '<div id="drive-results">' + driveCatalog() + '</div>',
+      import: () => title("Nhập", "Chọn loại tệp, nhập và đặt tên để lưu vào danh sách.") +
+        '<div class="import-kind-tabs" role="group" aria-label="Loại tệp">' + ['Map 5v5','Map cờ','Skin'].map((kind,i) => '<button class="import-kind kind-' + i + (kind === importKind ? ' selected' : '') + '" data-action="import-demo-kind-' + i + '" aria-pressed="' + (kind === importKind) + '">' + kind + '</button>').join('') + '</div>' +
+        '<div class="import-tools">' + button('Nhập', 'import-demo-pick', 'primary') + '<select id="import-route" class="import-route" aria-label="Đường dẫn áp dụng"><option value="garena"' + (importRoute === "garena" ? " selected" : "") + '>Liên Quân · garena</option><option value="memecheat"' + (importRoute === "memecheat" ? " selected" : "") + '>Liên Quân · memecheat</option></select>' + button('Chọn Z', 'import-demo-choose-z', 'primary', true) + '</div>' +
+        '<h2>Đã nhập</h2>' + (demoImports.some(f => f.category === importKind) ? '<ul class="import-demo-list">' + demoImports.filter(f => f.category === importKind).map(f => '<li class="card"><div class="import-demo-info"><strong>' + escapeText(f.name) + '</strong><small>' + ((f.bytes || 0) / 1048576).toFixed(1) + ' MB</small></div><div class="import-demo-actions">' + button('Áp dụng','import-demo-apply-' + f.localId) + button('Xóa','import-demo-delete-' + f.localId,'secondary') + '</div></li>').join('') + '</ul>' : '<p class="muted">Chưa nhập tệp ' + importKind + '.</p>'),
+
+      permissions: () => title("Quyền", "Thiết lập quyền trước khi áp dụng map.") +
+        permissionSummary() +
+        row("Cấp quyền bộ nhớ", "Chọn hoặc đổi phương thức truy cập", "wrench", "lilac", "access") +
+        row("Kiểm tra quyền", "Kiểm tra quyền ghi vào tệp đích", "info", "mint", "permission-check") +
+        row("Kiểm tra tệp đang dùng", "Đối chiếu nội dung bundle trên máy", "file", "lilac", "verify-map") +
+        row("Fix Data", "Bấm vào đây khi đã kết nối nhưng chưa có quyền ghi!", "wrench", "pink", "fix-data") +
+        row("Ngắt kết nối & tắt gỡ lỗi", "Tự động tắt Gỡ lỗi không dây, Gỡ lỗi USB và Tùy chọn nhà phát triển", "close", "pink", "debug-disable") +
+        row("Hướng dẫn cấp quyền", "Xem các bước thiết lập", "info", "pink", "guide") +
+        button("Đặt lại tất cả quyền", "permission-reset", "secondary full"),
+      access: () => title("Cấp quyền bộ nhớ", "Chọn cách cấp quyền để SenceLab ghi file vào trò chơi.") +
+        '<div class="memory-methods">' + memoryMethods.map(([name, detail, glyph, color], index) =>
+          '<div class="memory-method">' +
+          row(name, detail, glyph, color, "memory-" + index, app.mode === name) +
+          '<button class="icon-button" style="--accent:var(--' + color + ')" aria-label="Hướng dẫn ' + name +
+          '" data-action="help-memory-' + index + '">' + icon("alert") + '</button></div>').join("") + '</div>' +
+        '<p class="muted" role="status">' + escapeText(memoryStatus) + '</p>',
+      shizuku: () => {
+        const shizukuState = (memoryDetails?.methods || []).find(m => m.name === "Shizuku");
+        const running = Boolean(shizukuState?.ready || shizukuState?.connected);
+        return '<div class="card">' + symbol("info", "lilac") + '<span><strong>' +
+          (running ? "Shizuku đang chạy" : "Shizuku đang không chạy") + '</strong></span></div>' +
+          '<section class="card shizuku-card">' +
+          '<div class="shizuku-head">' + icon("wifi") + '<strong>Bắt đầu thông qua Gỡ lỗi không dây</strong></div>' +
+          '<p>Trên Android 11 trở lên, bạn có thể bật tính năng Gỡ lỗi không dây và khởi động Shizuku trực tiếp từ thiết bị mà không cần kết nối với máy tính.</p>' +
+          '<div class="shizuku-actions">' +
+          button(icon("globe") + '<span>Hướng dẫn từng bước</span>', "shizuku-guide", "secondary full") +
+          button(icon("link") + '<span>Ghép nối</span>', "shizuku-pair", "secondary full") +
+          button(icon("settings") + '<span>Tùy chọn nhà phát triển</span>', "shizuku-dev", "secondary full") +
+          button(icon("play") + '<span>Bắt đầu</span>', "shizuku-start", "primary full") +
+          '</div></section><p id="adb-status" class="muted" role="status">' + escapeText(adbSetupMessage) + '</p>';
+      },
+      pairing: () => '<div class="card pair-banner">' + icon("alert") + '<p>Một thông báo từ Shizuku sẽ giúp bạn hoàn thành việc ghép nối.</p></div>' +
+        '<div class="card pair-banner warn">' + icon("alert") + '<div><p>Người dùng MIUI có thể cần chuyển kiểu thông báo sang "Android" từ "Thông báo" - "Bóng thông báo" trong cài đặt hệ thống.</p><p>Nếu không, bạn có thể không nhập được mã ghép nối từ thông báo.</p></div></div>' +
+        '<div class="pair-step"><span class="pair-num">1</span><div><p>Nhập "Tùy chọn nhà phát triển" - "Gỡ lỗi qua Wi-Fi". Nhấn vào "Ghép nối thiết bị bằng mã ghép nối", bạn sẽ thấy một mã gồm sáu chữ số.</p>' +
+        '<p class="pair-note">Xin lưu ý, phần bên trái của tùy chọn "Gỡ lỗi không dây" có thể nhấn được, nhấn vào nó sẽ mở ra một trang mới. Chỉ điều chỉnh công tắc ở bên phải là không chính xác.</p>' +
+        button(icon("settings") + '<span>Tùy chọn nhà phát triển</span>', "shizuku-dev", "primary") + '</div></div>' +
+        '<div class="pair-step"><span class="pair-num">2</span><div><p>Nhập mã vào thông báo để hoàn tất quá trình ghép nối.</p></div></div>' +
+        '<div class="pair-step"><span class="pair-num">3</span><div><p>Quay lại với Shizuku và khởi động Shizuku.</p></div></div>',
+      settings: () => '<div class="settings-title"><h1>Cài đặt chung</h1><button class="icon-button support-qr-button" data-action="support-qr" aria-label="Mã QR" title="Mã QR">' + icon('qr') + '</button></div>' +
+        '<section class="app-profile"><button class="symbol admin-trigger" data-action="admin" aria-label="Admin Login">' +
+        icon("crown") + '</button><h2>SenceLab</h2><p>' + (app.admin ? 'Admin đã đăng nhập · ' : '') + 'Phiên bản 2.5.3</p></section>' +
+        group("Chung", row("Chủ đề", app.dark ? "Tối" : "Sáng", "moon", "lilac", "theme")) +
+        group("Tiện ích", row("Tính năng chưa ra mắt", "Đang phát triển", "info", "lilac")) +
+        group("Hệ thống & hỗ trợ",
+          supportRow("Phiên bản ứng dụng", "v2.4.2 · SenceLab", "Kiểm tra", "version-check") +
+          supportRow("Khôi phục gói đã mua", app.pay.key ? "Mã: <b>" + escapeText(app.pay.key) + "</b>" : "Nhập mã khôi phục khi đổi máy", "Khôi phục", "pay-restore") +
+          supportRow("Xóa bộ nhớ đệm (Cache)", "Ảnh và tệp tạm · <b>" + cacheLabel() + "</b>", "Xóa", "cache-confirm")) +
+        group("Liên hệ", row("Telegram", "Trao đổi và hỗ trợ", "telegram", "mint", "community-telegram") +
+          row("TikTok", "Video ngắn và cập nhật", "tiktok", "lilac", "community-tiktok") +
+          row("YouTube", "Video hướng dẫn và cập nhật", "play", "pink", "community-youtube")) +
+        button("Đặt lại", "reset-app", "secondary restore-button full"),
+      guide: () => '<h1>Hướng dẫn</h1><div class="guide-list">' +
+        guides.map(([name, summary, , image], index) =>
+          '<button class="card guide-card" data-action="guide-item-' + index + '">' +
+          '<img src="preview-assets/' + image + '.png" alt="" loading="lazy" decoding="async"><span><strong>' + name + '</strong><small>' +
+          summary + '</small></span>' + symbol("play") + '</button>').join("") + '</div>'
+    };
+
+    function render() {
+      const changedPage = screen.dataset.page !== app.page;
+      screen.dataset.page = app.page;
+      const root = document.documentElement;
+      const theme = app.dark ? "dark" : "light";
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = app.dark ? "#101017" : "#f8eef4";
+        native.setTheme(app.dark);
+      }
+      const isTab = tabs.some(([page]) => page === app.page);
+      const headerMode = app.page === "shizuku" || app.page === "pairing" ? app.page : isTab ? "tabs" : "back";
+      if (header.dataset.mode !== headerMode) {
+        header.dataset.mode = headerMode;
+        const pageTitle = app.page === "shizuku" ? '<span class="brand">Shizuku · SenceLab</span>' : app.page === "pairing" ? '<span class="brand">Ghép nối</span>' : '<span class="brand">SenceLab<small>Liên Quân Mobile</small></span>';
+        header.innerHTML = (isTab ? '<span class="symbol brand-mark"><img src="preview-assets/sencelab-logo.png" alt=""></span>' : '<button class="icon-button" aria-label="Quay lại" data-action="back">' + icon("left") + '</button>') +
+          pageTitle + (isTab ? '<button class="icon-button" aria-label="Hướng dẫn" data-action="guide">' + icon("info") + '</button>' : "");
+      }
+      nav.hidden = !isTab;
+      if (changedPage) {
+        nav.querySelector('[aria-current="page"]')?.removeAttribute("aria-current");
+        nav.querySelector('[data-action="tab-' + app.page + '"]')?.setAttribute("aria-current", "page");
+      }
+      screen.innerHTML = screens[app.page]() + (app.feedback ? '<p class="feedback" role="status">' + escapeText(app.feedback) + '</p>' : "");
+    }
+
+    function permissionDetails() {
+      if (!memoryDetails) return '<p class="muted">' + escapeText(memoryStatus) + '</p>';
+      return '<dl class="permission-detail">' +
+        (memoryDetails.methods || []).map(method => [method.name, method.ready ? "Sẵn sàng" : method.connected ? "Đã kết nối, chưa ghi được" : "Chưa kết nối"])
+          .map(([name, status]) => '<div><dt>' + name + '</dt><dd' + (status === "Sẵn sàng" ? ' class="ready"' : '') +
+            '>' + escapeText(status) + '</dd></div>').join("") + '</dl>';
+    }
+
+    function homePermissions() {
+      const activeMethod = memoryDetails?.activeMethod || memoryDetails?.selectedMethod;
+      const showBankFix = memoryDetails?.statusColor === 'green' && activeMethod === 'Shizuku' &&
+        (memoryDetails?.methods || []).some(method => method.name === activeMethod && method.ready);
+      return permissionSummary(true) +
+        (showBankFix ? button('Fix ngân hàng', 'debug-disable', 'primary full bank-fix-button') : '') +
+        (memoryDetails?.canFix ? button("Fix", "fix-data", "secondary restore-button full") : "");
+    }
+
+    function permissionSummary(includePicker = false) {
+      const color = memoryDetails?.statusColor || "red";
+      return '<section class="card permission-status" role="status"><span class="status-dot ' + color +
+        '"></span><strong>' + escapeText(memoryDetails?.summary || "Chưa có quyền bộ nhớ") + '</strong>' +
+        (includePicker && color !== "green" ? button("Chọn quyền bộ nhớ", "access", "secondary full") : "") + '</section>';
+    }
+
+    function showPack(pack, fromHistory = false) {
+      if (!pack) return;
+      app.pending = { ...pack, fromHistory };
+      const locked = !isOwned(pack);
+      dialog.innerHTML = '<h2 id="dialog-title">' + escapeText(pack.name) + '</h2>' +
+        (pack.image ? '<img src="' + escapeText(pack.image) + '" alt="Ảnh xem trước ' + escapeText(pack.name) + '">' : "") +
+        (pack.detail ? '<p>' + escapeText(pack.detail) + '</p>' : "") + '<div class="dialog-actions">' + button("Đóng", "close", "secondary") +
+        (locked ? button("Mở khóa · " + downloadCount.format(itemPrice(pack)) + "đ", "buy-pack") : button("Áp dụng", "apply")) + '</div>';
+      dialog.showModal();
+    }
+
+    dialog.addEventListener("submit", event => {
+      if (event.target.id !== "admin-form") return;
+      event.preventDefault();
+      const fields = new FormData(event.target);
+      if (!native.adminLogin(fields.get("username"), fields.get("password"))) {
+        const error = dialog.querySelector("#admin-error");
+        error.hidden = false;
+        error.textContent = "Tài khoản hoặc mật khẩu không đúng.";
+        return;
+      }
+      app.admin = true;
+      dialog.close();
+      render();
+    });
+
+    document.addEventListener("change", event => { if(event.target.id === "import-route") importRoute = event.target.value; });
+    document.addEventListener("input", event => {
+      if (event.target.id === "search") {
+        app.query = event.target.value;
+        if (queryFrame) return;
+        queryFrame = requestAnimationFrame(() => {
+          queryFrame = 0;
+          const results = document.querySelector("#drive-results");
+          if (results) results.innerHTML = driveCatalog();
+        });
+      }
+    });
+
+    function applyPack(pack) {
+      if (applying) return;
+      applying = true;
+      app.pending = null;
+      dialog.innerHTML = '<h2 id="dialog-title">Đang áp dụng…</h2><p>Đang kiểm tra và ghi tệp map.</p>' +
+        '<progress aria-label="Đang áp dụng" style="width:100%"></progress>';
+      if (!dialog.open) dialog.showModal();
+      native.applyMap(JSON.stringify(pack));
+    }
+
+    document.addEventListener("click", event => {
+      const action = event.target.closest("[data-action]")?.dataset.action;
+      if (!action) return;
+      if (action.startsWith("tab-")) return go(action.slice(4));
+      if (action.startsWith('skin-entry-')) return showPack(skinEntries[Number(action.slice(11))]);
+      if (action === 'skin-remove') {
+        dialog.innerHTML='<h2 id="dialog-title">Xóa SkinChess?</h2><p>Khôi phục skin gốc và gỡ SkinChess? Map đang dùng vẫn được giữ lại.</p><div class="dialog-actions">' + button('Hủy','close','secondary') + button('Xóa skin','skin-remove-confirm','skin-remove') + '</div>';
+        dialog.showModal(); return;
+      }
+      if (action === 'skin-remove-confirm') {
+        dialog.innerHTML='<h2 id="dialog-title">Đang khôi phục skin gốc…</h2><p>Vui lòng chờ…</p><progress style="width:100%"></progress>';
+        native.removeSkin(); return;
+      }
+      if (action === 'debug-disable') {
+        notice('Ngắt kết nối & tắt gỡ lỗi?', 'SenceLab sẽ tắt các mục gỡ lỗi và ngắt kết nối hiện tại.', 'debug-disable-confirm'); return;
+      }
+      if (action === 'debug-disable-confirm') {
+        dialog.innerHTML='<h2 id="dialog-title">Đang tắt gỡ lỗi…</h2><p>Vui lòng chờ trong giây lát.</p><progress style="width:100%"></progress>';
+        native.disableDebugging(); return;
+      }
+      if (action === 'support-qr') {
+        dialog.classList.add('qr-dialog');
+        dialog.removeAttribute('aria-labelledby'); dialog.setAttribute('aria-label','Mã QR');
+        dialog.innerHTML = '<div class="qr-window"><img src="preview-assets/support-qr-2.2.1.png" alt="Mã VietQR của TRINH TRUONG THANH, số tài khoản 0927027336"></div>';
+        dialog.showModal(); return;
+      }
+      if (action === 'adb-notifications') { native.adbNotifications(); return; }
+      if (action === 'catalog-history') return go('history', true);
+      if (action.startsWith('history-pack-')) {
+        const item = usedMaps[Number(action.slice(13))];
+        if (item) showPack(driveEntries.find(entry => entry.id === item.id) || item, true);
+        return;
+      }
+      if (action.startsWith("drive-entry-")) return showPack(driveEntries[Number(action.slice(12))]);
+      if (action.startsWith("bought-pack-")) return showPack(purchasedList()[Number(action.slice(12))]);
+      if (action.startsWith("local-apply-")) return applyPack(app.bundles[Number(action.slice(12))]);
+      if (action.startsWith('catalog-kind-')) { catalogKind = ['Map cờ','Mod skin'][Number(action.slice(13))]; app.query = ''; render(); return; }
+      if (action.startsWith('import-demo-kind-')) { importKind = ['Map 5v5','Map cờ','Skin'][Number(action.slice(17))]; render(); return; }
+      if (action === 'import-demo-choose-z') return;
+      if (action === 'import-demo-pick') { native.chooseImport(importKind); return; }
+      if (action.startsWith('import-demo-apply-')) {
+        const file = app.bundles.find(file => file.localId === action.slice(18));
+        if (file) { dialog.innerHTML='<h2 id="dialog-title">Đang áp dụng…</h2><p>Vui lòng chờ…</p><progress style="width:100%"></progress>'; dialog.showModal(); native.applyImport(file.localId, importRoute); }
+        return;
+      }
+      if (action.startsWith('import-demo-delete-')) {
+        const id = action.slice(19), file = app.bundles.find(file => file.localId === id); if (!file) return;
+        dialog.innerHTML = '<h2 id="dialog-title">Xóa tệp đã nhập?</h2><p>Xóa “' + escapeText(file.name) + '” khỏi danh sách đã nhập?</p><div class="dialog-actions">' + button('Hủy','close','secondary') + button('Xóa','import-demo-confirm-' + id) + '</div>'; dialog.showModal(); return;
+      }
+      if (action.startsWith('import-demo-confirm-')) { native.deleteBundle(action.slice(20)); return; }
+      if (action.startsWith("delete-bundle-")) return native.deleteBundle(app.bundles[Number(action.slice(14))].localId);
+      if (action.startsWith("guide-item-")) {
+        const [name, , detail] = guides[Number(action.slice(11))];
+        dialog.innerHTML = '<h2 id="dialog-title">' + name + '</h2><p>' + detail + '</p>' +
+          button("Đã hiểu", "close", "primary full");
+        dialog.showModal();
+        return;
+      }
+      if (action.startsWith("help-memory-")) {
+        const [name, , , color, help] = memoryMethods[Number(action.slice(12))];
+        dialog.innerHTML = '<div class="memory-help-heading">' + symbol("alert", color) +
+          '<h2 id="dialog-title">' + escapeText(name) + '</h2></div><p class="memory-help-copy">' +
+          escapeText(help) + '</p>' + button("Đã hiểu", "close", "primary full");
+        if (name === "LDPlayer trực tiếp") dialog.insertAdjacentHTML("beforeend", button("Chọn tệp bằng ZArchiver", "saf-zarchiver", "secondary full"));
+        dialog.showModal();
+        return;
+      }
+      if (action.startsWith("memory-")) {
+        const mode = memoryMethods[Number(action.slice(7))][0];
+        app.mode = mode;
+        if (mode === "Shizuku") {
+          go("shizuku", true);
+          return;
+        }
+        awaitingMemory = true;
+        render();
+        screen.querySelector('[data-action="' + action + '"]').focus();
+        native.requestMemory(app.mode);
+        return;
+      }
+
+      switch (action) {
+        case "go-home":
+          dialog.close();
+          go("home");
+          break;
+        case "shizuku-guide":
+          notice("Hướng dẫn từng bước", "1. Mở Tùy chọn nhà phát triển trên thiết bị.\n2. Bật Gỡ lỗi không dây.\n3. Bấm Ghép nối và nhập mã ghép đôi.\n4. Quay lại bấm Bắt đầu để kết nối Shizuku.");
+          break;
+        case "shizuku-pair":
+          go("pairing", true);
+          native.requestMemory("ADB WiFi");
+          break;
+        case "shizuku-dev":
+          native.adbSettings();
+          break;
+        case "shizuku-start":
+          awaitingMemory = true;
+          app.mode = "Shizuku";
+          native.adbConnect();
+          if (native.isShizukuRunning?.()) native.requestMemory("Shizuku");
+          break;
+        case "saf-zarchiver":
+          app.mode = "SAF V2";
+          awaitingMemory = true;
+          native.chooseZarchiver();
+          break;
+        case "reset-app": {
+          native.beginReset();
+          const readyAt = Date.now() + 5000;
+          dialog.innerHTML = '<h2 id="dialog-title">Đặt lại ứng dụng?</h2><p>Xóa toàn bộ dữ liệu SenceLab, gồm tài khoản đã đăng nhập, tệp đã nhập, lịch sử, cài đặt và bản sao lưu trong app. Dữ liệu trò chơi đã thay sẽ vẫn ở trên máy. Ứng dụng sẽ đóng sau khi đặt lại.</p><div class="dialog-actions">' +
+            button("Hủy", "close", "secondary") + button("Xóa tất cả (5s)", "reset-confirm", "secondary restore-button", true) + '</div>';
+          if (!dialog.open) dialog.showModal();
+          clearInterval(resetTimer);
+          resetTimer = setInterval(() => {
+            const confirm = dialog.querySelector('[data-action="reset-confirm"]');
+            if (!confirm || !dialog.open) { clearInterval(resetTimer); return; }
+            const seconds = Math.max(0, Math.ceil((readyAt - Date.now()) / 1000));
+            confirm.textContent = seconds ? "Xóa tất cả (" + seconds + "s)" : "Xóa tất cả";
+            confirm.disabled = seconds > 0;
+            if (!seconds) clearInterval(resetTimer);
+          }, 100);
+          break;
+        }
+        case "reset-confirm": native.resetApp(); break;
+        case "history-toggle": historyCollapsed = !historyCollapsed; render(); break;
+        case "fix-data":
+          notice("Đã kết nối nhưng chưa có quyền ghi?", "Làm mới tài nguyên để khắc phục lỗi áp dụng map. Hãy đóng trò chơi trước khi tiếp tục. Quá trình này có thể mất vài phút.", "fix-data-confirm");
+          break;
+        case "fix-folder": native.fixFolder(); break;
+        case "fix-data-confirm":
+          dialog.innerHTML = '<h2 id="dialog-title">Đang làm mới tài nguyên</h2><p>Đang tải…</p><progress aria-label="Tiến độ làm mới tài nguyên" style="width:100%"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.fixData();
+          break;
+        case "fix-resources":
+          notice("Chưa có quyền ghi Resources?", "Làm mới thư mục Resources để khắc phục lỗi áp dụng SkinChess. Hãy đóng trò chơi trước khi tiếp tục. Quá trình này có thể mất vài phút.", "fix-resources-confirm");
+          break;
+        case "fix-resources-confirm":
+          dialog.innerHTML = '<h2 id="dialog-title">Đang làm mới Resources</h2><p>Đang tải…</p><progress aria-label="Tiến độ làm mới Resources" style="width:100%"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.fixResources();
+          break;
+        case "adb-settings": native.adbSettings(); break;
+        case "adb-connect": native.adbConnect(); break;
+        case "adb-notification-settings": native.adbNotificationSettings(); break;
+        case "adb-pair": {
+          const code = dialog.querySelector("#adb-code");
+          const port = dialog.querySelector("#adb-port");
+          native.adbPair(code.value.trim(), port.value.trim());
+          break;
+        }
+        case "version-check":
+          notice("Phiên bản ứng dụng", "Đang kiểm tra GitHub Releases…");
+          native.checkVersion();
+          break;
+        case "cache-confirm":
+          native.cacheSize();
+          dialog.innerHTML = '<h2 id="dialog-title">Xóa bộ nhớ đệm?</h2><p>Xóa ảnh lưu đệm và tệp tạm của ứng dụng. Các tệp đã nhập và bản sao lưu vẫn được giữ.</p><div class="dialog-actions">' +
+            button("Hủy", "close", "secondary") + button("Xóa Cache", "cache-clear") + '</div>';
+          dialog.showModal();
+          break;
+        case "cache-clear":
+          dialog.innerHTML = '<h2 id="dialog-title">Đang xóa bộ nhớ đệm…</h2><progress aria-label="Đang xóa bộ nhớ đệm"></progress>';
+          native.clearCache();
+          break;
+        case "permission-check":
+          dialog.dataset.awaiting = "permission";
+          notice("Kiểm tra quyền", "Đang kiểm tra quyền ghi vào tệp map…");
+          native.checkMemory();
+          break;
+        case "verify-map":
+          dialog.dataset.awaiting = "map-state";
+          notice("Kiểm tra tệp đang dùng", "Đang đọc và đối chiếu tệp map…");
+          native.verifyInstalled();
+          break;
+        case "permission-reset":
+          dialog.innerHTML = '<h2 id="dialog-title">Đặt lại tất cả quyền?</h2><p>Ngắt kết nối ADB, bỏ quyền SAF đã lưu và đặt lại truy cập Shizuku, LDPlayer trong SenceLab. Lần dùng tiếp theo cần chọn và cấp lại quyền. Các công tắc hệ thống được quản lý trong Cài đặt Android.</p><div class="dialog-actions">' + button("Hủy", "close", "secondary") + button("Đặt lại", "permissions-reset-confirm", "secondary restore-button") + '</div>';
+          dialog.showModal();
+          break;
+        case "permissions-reset-confirm":
+          native.resetPermissions();
+          app.mode = "";
+          awaitingMemory = false;
+          notice("Đặt lại quyền", "Đang đặt lại quyền truy cập…");
+          break;
+        case "access": case "guide": go(action, true); break;
+        case "back": back(); break;
+        case "theme":
+          dialog.innerHTML = '<h2 id="dialog-title">Chủ đề</h2><div class="dialog-actions">' +
+            button("Sáng", "theme-light", app.dark ? "secondary" : "primary") +
+            button("Tối", "theme-dark", app.dark ? "primary" : "secondary") + '</div>';
+          dialog.showModal();
+          break;
+        case "theme-light": case "theme-dark":
+          app.dark = action === "theme-dark";
+          try { localStorage.setItem("skinlab.theme", app.dark ? "dark" : "light"); } catch {}
+          dialog.close();
+          render();
+          screen.querySelector('[data-action="theme"]').focus();
+          break;
+        case "admin":
+          dialog.innerHTML = '<h2 id="dialog-title">Admin Login</h2>' + (app.admin
+            ? '<p>Đã đăng nhập Admin.</p><div class="dialog-actions">' + button("Hủy", "close", "secondary") + button("Đăng xuất", "admin-logout", "secondary") + button("Đặt lại", "reset-app", "secondary restore-button") + '</div>'
+            : '<form id="admin-form">' +
+              '<label class="pass-label" for="admin-user">Tài khoản</label><input class="search" id="admin-user" name="username" autocomplete="username" required>' +
+              '<label class="pass-label" for="admin-password">Mật khẩu</label><input class="search" id="admin-password" name="password" type="password" autocomplete="current-password" required>' +
+              '<p id="admin-error" class="pass-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="secondary" data-action="close">Hủy</button><button type="submit" class="primary">Đăng nhập</button></div></form>');
+          dialog.showModal();
+          break;
+        case "admin-logout":
+          app.admin = false;
+          native.adminLogout();
+          dialog.close();
+          render();
+          break;
+        case "drive-refresh": refreshDrive(); render(); break;
+        case "release-download":
+          if (!releaseUrl) break;
+          dialog.innerHTML = '<h2 id="dialog-title">Đang cập nhật…</h2><p>Đang tải bản cập nhật…</p><progress aria-label="Đang tải"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.installUpdate(releaseUrl);
+          break;
+        case "release-download-external": native.openExternal(releaseUrl); break;
+        case "retry-install-apk":
+          dialog.innerHTML = '<h2 id="dialog-title">Đang mở trình cài đặt…</h2><progress aria-label="Đang cài đặt"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.retryInstallApk();
+          break;
+        case "reload-ui": native.reloadUi(); break;
+        case "community-youtube": case "community-tiktok": case "community-telegram":
+          native.openExternal(contactLinks[action]);
+          break;
+        case "pick": native.chooseAssetBundle(); break;
+        case "save-bundle": {
+          const input = dialog.querySelector("#bundle-name");
+          const name = input.value.trim();
+          if (!name) {
+            input.focus();
+            break;
+          }
+          dialog.innerHTML = '<h2 id="dialog-title">Đang nhập tệp…</h2><progress aria-label="Đang nhập"></progress>';
+          native.saveBundle(name);
+          break;
+        }
+        case "apply":
+          if (applying) break;
+          applyPack({ ...app.pending });
+          break;
+        case "buy-pack":
+          if (!app.pending) break;
+          stopPayPoll();
+          dialog.innerHTML = '<h2 id="dialog-title">Đang tạo mã QR…</h2><p>Vui lòng chờ…</p><progress aria-label="Đang tạo đơn"></progress>';
+          if (!dialog.open) dialog.showModal();
+          native.payCreateOrder(app.pending.id, app.pending.name || "");
+          break;
+        case "pay-save-qr":
+          if (currentPayOrder?.qrUrl) native.paySaveQr(currentPayOrder.qrUrl);
+          break;
+        case "pay-copy-acc":
+          if (currentPayOrder?.account) navigator.clipboard?.writeText(currentPayOrder.account).catch(() => {});
+          if (dialog.querySelector("#pay-qr-msg")) dialog.querySelector("#pay-qr-msg").textContent = "Đã sao chép số tài khoản.";
+          break;
+        case "pay-copy-des":
+          if (currentPayOrder?.orderId) navigator.clipboard?.writeText(currentPayOrder.orderId).catch(() => {});
+          if (dialog.querySelector("#pay-qr-msg")) dialog.querySelector("#pay-qr-msg").textContent = "Đã sao chép nội dung chuyển khoản.";
+          break;
+        case "pay-copy-key":
+          if (app.pay.key) navigator.clipboard?.writeText(app.pay.key).catch(() => {});
+          if (dialog.querySelector("#pay-key-msg")) dialog.querySelector("#pay-key-msg").textContent = "Đã sao chép mã khôi phục.";
+          break;
+        case "pay-restore":
+          dialog.innerHTML = '<h2 id="dialog-title">Khôi phục gói đã mua</h2>' +
+            (app.pay.key ? '<p>Mã của máy hiện tại: <b>' + escapeText(app.pay.key) + '</b></p>' + button("Sao chép mã", "pay-copy-key", "secondary full") + '<p id="pay-key-msg" class="muted"></p>' : '<p>Nhập mã khôi phục (dạng SL-XXXX-XXXX) nếu bạn vừa đổi máy.</p>') +
+            '<label class="pass-label" for="restore-key-input">Mã khôi phục</label><input class="search" id="restore-key-input" placeholder="SL-XXXX-XXXX" autocomplete="off">' +
+            '<div class="dialog-actions">' + button("Đóng", "close", "secondary") + button("Khôi phục", "pay-restore-submit") + '</div>';
+          dialog.showModal();
+          break;
+        case "pay-restore-submit": {
+          const key = dialog.querySelector("#restore-key-input")?.value.trim();
+          if (!key) { dialog.querySelector("#restore-key-input")?.focus(); break; }
+          dialog.innerHTML = '<h2 id="dialog-title">Đang khôi phục…</h2><progress aria-label="Đang khôi phục"></progress>';
+          native.payRestore(key);
+          break;
+        }
+        case "restore": {
+          dialog.innerHTML = '<h2 id="dialog-title">Gỡ mod?</h2><p>Gỡ map đang dùng để trở về bản đồ mặc định. Skin vẫn được giữ nguyên. Hãy đóng trò chơi trước khi tiếp tục.</p><div class="dialog-actions">' +
+            button("Hủy", "close", "secondary") + button("Gỡ mod", "confirm-restore") + '</div>';
+          dialog.showModal();
+          break;
+        }
+        case "confirm-restore":
+          if (applying) break;
+          applying = true;
+          dialog.innerHTML = '<h2 id="dialog-title">Đang gỡ mod…</h2><p>Đang tải dữ liệu bản đồ mặc định…</p><progress aria-label="Đang khôi phục"></progress>';
+          native.restore();
+          break;
+        case "notice-dismiss":
+          try { if (currentNoticeVer) localStorage.setItem("sence.dismissedNotice", currentNoticeVer); } catch {}
+          dialog.close();
+          break;
+        case "close": stopPayPoll(); app.pending = null; dialog.close(); break;
+      }
+    });
+    dialog.addEventListener("cancel", event => {
+      if (applying) event.preventDefault();
+      else app.pending = null;
+    });
+    dialog.addEventListener('click', event => {
+      if(!dialog.classList.contains('qr-dialog') || event.target!==dialog)return;
+      const rect=dialog.getBoundingClientRect();
+      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();
+    });
+    dialog.addEventListener("close", () => { delete dialog.dataset.awaiting; dialog.classList.remove('qr-dialog'); dialog.removeAttribute('aria-label'); dialog.setAttribute('aria-labelledby','dialog-title'); });
+    window.senceBack = () => {
+      if (dialog.open) {
+        lastHomeBack = 0;
+        if (!applying) {
+          app.pending = null;
+          dialog.close();
+        }
+        return true;
+      }
+      if (app.page === "home") {
+        const now = Date.now();
+        if (lastHomeBack && now - lastHomeBack < 2000) return false;
+        lastHomeBack = now;
+        native.backHint();
+        return true;
+      }
+      lastHomeBack = 0;
+      if (tabs.some(([page]) => page === app.page)) go("home");
+      else back();
+      return true;
+    };
+    let releaseUrl = "";
+    let pendingUpdate = null;
+    function showPendingUpdate() {
+      if (!pendingUpdate || dialog.open || applying) return;
+      const update = pendingUpdate;
+      pendingUpdate = null;
+      releaseUrl = update.url;
+      dialog.innerHTML = '<h2 id="dialog-title">Có phiên bản mới</h2><p>' + escapeText(update.message) +
+        '</p><div class="dialog-actions">' + button("Để sau", "close", "secondary") +
+        button("Cập nhật", "release-download") + '</div>';
+      dialog.showModal();
+    }
+    dialog.addEventListener("close", () => setTimeout(showPendingUpdate, 0));
+    function showAdbPairing() {
+      dialog.innerHTML = '<div class="memory-help-heading">' + symbol("wifi", "mint") +
+        '<h2 id="dialog-title">ADB WiFi</h2></div><p>Ghép đôi bằng mã ngay trong SenceLab.</p>' +
+        '<ol class="adb-steps"><li>Bấm Mở cài đặt.</li><li>Bật Tùy chọn nhà phát triển và Gỡ lỗi không dây.</li>' +
+        '<li>Chọn Ghép nối thiết bị bằng mã và giữ cửa sổ này mở.</li><li>Nhập mã trên thông báo SenceLab.</li>' +
+        '<li>Quay lại và bấm Bắt đầu.</li></ol>' +
+        '<p id="adb-status" class="adb-status" role="status">Đang dò màn hình ghép đôi…</p>' +
+        '<details><summary>Nhập mã trong ứng dụng</summary><p>Dùng chia đôi màn hình nếu cần giữ cửa sổ ghép nối mở.</p>' +
+        '<label class="pass-label" for="adb-code">Mã ghép nối</label>' +
+        '<input class="search" id="adb-code" inputmode="numeric" maxlength="6" autocomplete="off">' +
+        '<label class="pass-label" for="adb-port">Cổng ghép đôi (khi không tự dò được)</label>' +
+        '<input class="search" id="adb-port" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Số sau dấu : trên cửa sổ ghép nối">' +
+        button("Ghép đôi", "adb-pair", "secondary full") +
+        button("Cài đặt thông báo", "adb-notification-settings", "secondary full") + '</details>' +
+        '<div class="dialog-actions">' + button("Mở cài đặt", "adb-settings", "secondary") +
+        button("Bắt đầu", "adb-connect") + button("Hủy", "close", "secondary") + '</div>';
+      dialog.showModal();
+    }
+    function refreshDrive() {
+      if (driveLoading) return;
+      driveLoading = true;
+      driveStatus = "Đang tải danh mục Drive…";
+      const hot = document.querySelector("#hot-results");
+      if (hot) hot.innerHTML = hotRanking();
+      native.loadDrive();
+      native.refreshDownloads();
+    }
+    function updateHotRanking() {
+      hotPacks = driveEntries
+        .map(pack => ({ ...pack, downloads: onlineDownloads === null ? pack.downloads : onlineDownloads[pack.id] }))
+        .filter(pack => Number.isSafeInteger(pack.downloads) && pack.downloads >= 0)
+        .sort((a, b) => b.downloads - a.downloads || a.name.localeCompare(b.name, "vi")).slice(0, 5);
+      const hot = document.querySelector("#hot-results");
+      if (hot) hot.innerHTML = hotRanking();
+    }
+    function notice(title, message, action = "") {
+      dialog.innerHTML = '<h2 id="dialog-title">' + escapeText(title) + '</h2><p>' + escapeText(message) +
+        '</p><div class="dialog-actions">' + button("Đóng", "close", "secondary") +
+        (action ? button((action === "fix-data-confirm" || action === "fix-resources-confirm") ? "Tiếp tục" : action === "debug-disable-confirm" ? "Tắt gỡ lỗi" : action === "reload-ui" ? "Tải lại" : action === "release-download-external" ? "Mở trình duyệt" : action === "release-download" ? "Cập nhật" : "Tải APK", action) : "") + '</div>';
+      if (!dialog.open) dialog.showModal();
+    }
+    window.senceResult = (event, result) => {
+      if (event === 'import-applied') {
+        notice(result.error ? 'Chưa áp dụng được' : 'Đã áp dụng', result.message || result.error);
+        if (result.error && result.permissionAction) {
+          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "fix-resources" ? "Fix Resources" : "Fix Data", result.permissionAction, "secondary full"));
+        }
+        return;
+      }
+      if (event === 'skin-remove') {
+        if (!result.error) { app.skinActive = false; render(); }
+        notice(result.error ? 'Chưa khôi phục được skin gốc' : 'Đã khôi phục skin gốc', result.message || result.error);
+        if(result.needsOriginal) dialog.insertAdjacentHTML('beforeend',button('Fix Resources','fix-resources','secondary full'));
+        return;
+      }
+      if (event === 'debug-disabled') {
+        notice(result.verified ? 'Đã tắt gỡ lỗi' : 'Chưa tắt hoàn tất', result.message || result.error || 'Chưa xác nhận được trạng thái gỡ lỗi.');
+        native.checkMemory(); return;
+      }
+      if (typeof result.skinActive === "boolean") app.skinActive = result.skinActive;
+      if (event === "zarchiver") { awaitingMemory = false; notice("ZArchiver", result.error || result.message); return; }
+      if (event === "permissions-reset") {
+        notice("Đặt lại quyền", result.message || result.error);
+        native.checkMemory();
+        return;
+      }
+      if (event === "pay-state") {
+        if (!result.error) {
+          app.pay = { key: result.key || "", items: Array.isArray(result.items) ? result.items : [], defaultPrice: result.defaultPrice || 20000, overrides: result.overrides || {} };
+          render();
+        }
+        return;
+      }
+      if (event === "pay-order") {
+        if (result.error) { notice("Chưa tạo được đơn", result.error); return; }
+        if (result.alreadyOwned) {
+          app.pay.key = result.key || app.pay.key;
+          if (Array.isArray(result.items)) app.pay.items = result.items;
+          render();
+          showPack(app.pending, app.pending?.fromHistory);
+          return;
+        }
+        currentPayOrder = result;
+        let remainSec = Math.max(0, Number(result.expiresInSec || 900));
+        const fmtRemain = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+        dialog.innerHTML =
+          '<div class="pay-head"><h2 id="dialog-title">Thanh toán VietQR</h2><span id="pay-timer" class="pay-timer' + (remainSec <= 120 ? ' urgent' : '') + '">⏳ ' + fmtRemain(remainSec) + '</span></div>' +
+          '<div class="pay-box"><div class="pay-row"><span><b>' + escapeText(result.itemName || "") + '</b></span><b>' + downloadCount.format(result.amount || 20000) + 'đ</b></div></div>' +
+          '<img class="pay-qr" src="' + escapeText(result.qrUrl) + '" alt="Mã VietQR">' +
+          '<div class="pay-box">' +
+            '<div class="pay-row"><span>Ngân hàng</span><b>' + escapeText(result.bank) + '</b></div>' +
+            '<div class="pay-row"><span>Số tài khoản</span><b>' + escapeText(result.account) + '</b></div>' +
+            '<div class="pay-row"><span>Chủ tài khoản</span><b>' + escapeText(result.accountName) + '</b></div>' +
+            '<div class="pay-row"><span>Nội dung CK</span><b>' + escapeText(result.orderId) + '</b></div>' +
+          '</div>' +
+          '<div class="pay-actions">' + button("Copy STK", "pay-copy-acc", "secondary") + button("Copy ND", "pay-copy-des", "secondary") + button("Lưu QR", "pay-save-qr", "secondary") + '</div>' +
+          '<p id="pay-qr-msg" class="muted" role="status" style="text-align:center;margin:4px 0 10px">Đang chờ xác nhận chuyển khoản (tự động mở khóa)…</p>' +
+          '<div class="dialog-actions">' + button("Đóng", "close", "secondary full") + '</div>';
+        if (!dialog.open) dialog.showModal();
+        stopPayPoll();
+        payCountdownTimer = setInterval(() => {
+          if (!dialog.open || !currentPayOrder?.orderId) { stopPayPoll(); return; }
+          if (remainSec > 0) remainSec--;
+          const timerEl = dialog.querySelector("#pay-timer");
+          if (timerEl) {
+            timerEl.textContent = "⏳ " + fmtRemain(remainSec);
+            if (remainSec <= 120) timerEl.classList.add("urgent");
+          }
+          if (remainSec <= 0) {
+            stopPayPoll();
+            const msgEl = dialog.querySelector("#pay-qr-msg");
+            if (msgEl) msgEl.textContent = "Đơn đã hết hạn. Vui lòng đóng và tạo lại mã mới.";
+          }
+        }, 1000);
+        payPollTimer = setInterval(() => {
+          if (!dialog.open || !currentPayOrder?.orderId) { stopPayPoll(); return; }
+          native.payCheckOrder(currentPayOrder.orderId);
+        }, 3000);
+        return;
+      }
+      if (event === "pay-status") {
+        if (result.status === "paid") {
+          stopPayPoll();
+          app.pay.key = result.key || app.pay.key;
+          if (Array.isArray(result.items)) app.pay.items = result.items;
+          render();
+          dialog.innerHTML = '<h2 id="dialog-title">Thanh toán thành công!</h2>' +
+            '<p>Đã mở khóa gói. Lưu lại mã khôi phục bên dưới để dùng khi đổi máy:</p>' +
+            '<p><b>' + escapeText(app.pay.key || "") + '</b></p>' +
+            '<p id="pay-key-msg" class="muted"></p>' +
+            '<div class="dialog-actions">' + button("Sao chép mã", "pay-copy-key", "secondary") + button("Áp dụng ngay", "close") + '</div>';
+          if (!dialog.open) dialog.showModal();
+        }
+        return;
+      }
+      if (event === "pay-restore") {
+        if (result.error) { notice("Khôi phục thất bại", result.error); return; }
+        app.pay.key = result.key || app.pay.key;
+        if (Array.isArray(result.items)) app.pay.items = result.items;
+        render();
+        notice("Đã khôi phục", "Đã đồng bộ " + app.pay.items.length + " gói đã mua cho máy này.");
+        return;
+      }
+      if (event === "pay-qr-saved") {
+        const msgEl = dialog.querySelector("#pay-qr-msg");
+        if (msgEl) msgEl.textContent = result.error || result.message;
+        else notice("Lưu mã QR", result.error || result.message);
+        return;
+      }
+      if (event === "auto-version") {
+        if (result.otaUpdated && !dialog.open && !applying) { native.reloadUi(); return; }
+        if (result.url && !result.error) { pendingUpdate = result; showPendingUpdate(); }
+        return;
+      }
+      if (event === "install-update") {
+        if (result.error) {
+          notice("Cập nhật thất bại", result.error, releaseUrl ? "release-download-external" : "");
+        } else if (result.needsInstallPermission) {
+          notice("Cấp quyền cài đặt", result.message);
+          dialog.insertAdjacentHTML("beforeend", button("Cài đặt lại", "retry-install-apk", "primary full"));
+        } else {
+          dialog.close();
+        }
+        return;
+      }
+      if (event === "cache-size") { cacheBytes = result.bytes || 0; if (app.page === "settings") render(); return; }
+      if (event === "operation-phase") {
+        if (dialog.open && dialog.querySelector("progress")) {
+          let label = dialog.querySelector("#file-download-progress p") || dialog.querySelector("p");
+          if (label) {
+            label.dataset.phase = result.message;
+            label.textContent = result.message;
+          }
+          dialog.querySelector("progress").removeAttribute("value");
+        } return;
+      }
+      if (event === "file-progress") {
+        if (!dialog.open || !dialog.querySelector('progress') && !dialog.textContent.includes("Đang tải và giải nén")) return;
+        let meter = dialog.querySelector("#file-download-progress");
+        if (!meter) {
+          const initialPhase = dialog.querySelector("p")?.dataset.phase || dialog.querySelector("p")?.textContent || "Đang tải";
+          meter = document.createElement("div");
+          meter.id = "file-download-progress";
+          dialog.querySelectorAll("progress").forEach(bar => bar.remove());
+          dialog.querySelectorAll("p").forEach(p => { if (p.textContent === "Vui lòng chờ…" || p.textContent === "Đang tải…" || p.dataset.phase) p.remove(); });
+          meter.setAttribute("role", "status");
+          meter.innerHTML = '<p data-phase="' + escapeText(initialPhase) + '"></p><progress max="100" style="width:100%"></progress>';
+          dialog.append(meter);
+        }
+        const label = meter.querySelector("p");
+        const bar = meter.querySelector("progress");
+        const phaseText = label.dataset.phase || "Đang tải";
+        if (result.percent >= 0) bar.value = result.percent;
+        else bar.removeAttribute("value");
+        label.textContent = result.percent === 100 ? phaseText + " 100% · đang xử lý và xác minh tệp…" : result.percent >= 0 ? phaseText + " " + result.percent + "%" : phaseText + " " + (result.bytes / 1048576).toFixed(1) + " MB";
+        return;
+      }
+      if (event === "fix-folder") { notice("Quyền thư mục", result.message || result.error); return; }
+      if (event === "fix-data" || event === "fix-resources") {
+        if (!result.error) { app.pack = JSON.parse(native.active() || "null"); render(); }
+        notice(event === "fix-resources" ? "Fix Resources" : "Fix Data", result.message || result.error || "Không sửa được dữ liệu.");
+        if (result.needsFolder) dialog.insertAdjacentHTML("beforeend", button("Cấp quyền thư mục files", "fix-folder", "secondary full"));
+        native.checkMemory();
+        return;
+      }
+      if (event === "cache") {
+        native.cacheSize();
+        notice("Bộ nhớ đệm", result.message || result.error || "Không xóa được bộ nhớ đệm.");
+        return;
+      }
+      if (event === "downloads") {
+        if (result.ranking) {
+          onlineDownloads = result.ranking;
+          updateHotRanking();
+        }
+        return;
+      }
+      if (event === "adb") {
+        adbSetupMessage = result.message || "";
+        const status = dialog.querySelector("#adb-status") || screen.querySelector("#adb-status");
+        if (status) status.textContent = adbSetupMessage;
+        if (adbSetupMessage.includes("đã kết nối")) {
+          if (dialog.open && dialog.querySelector("#adb-status")) dialog.close();
+          native.checkMemory();
+        }
+        return;
+      }
+      if (event === "permission") {
+        memoryStatus = result.message || result.error || "Chưa có quyền ghi.";
+        if (result.shizuku && result.adb && result.saf) memoryDetails = result;
+        if (awaitingMemory && result.selectedReady && result.selectedMethod === app.mode) {
+          awaitingMemory = false;
+          if (dialog.open) dialog.close();
+          go("home");
+          return;
+        }
+        if (awaitingMemory && app.mode === "Shizuku" && !result.selectedReady && (result.methods || []).some(m => m.name === "Shizuku" && m.connected)) {
+          awaitingMemory = false;
+          dialog.innerHTML = '<h2 id="dialog-title">Đã kết nối</h2>' +
+            '<p>Đã kết nối nhưng chưa có quyền ghi tệp map. Trở về Trang chủ và nhấn Fix!</p>' +
+            '<div class="dialog-actions">' + button("OK", "go-home") + '</div>';
+          dialog.showModal();
+          if (app.page === "shizuku") render();
+          return;
+        }
+        if (dialog.open && dialog.dataset.awaiting === "permission") {
+          delete dialog.dataset.awaiting;
+          dialog.innerHTML = '<h2 id="dialog-title">Kiểm tra quyền</h2>' +
+            (result.error ? '<p>' + escapeText(result.error) + '</p>' : permissionDetails()) +
+            (result.canFix ? '<p>Đã kết nối nhưng chưa có quyền ghi. Bạn có thể thử Fix Data sau khi đóng trò chơi.</p>' + button("Fix Data", "fix-data", "secondary restore-button full") : "") +
+            button("Đóng", "close", "primary full");
+        }
+        const home = document.querySelector("#home-permissions");
+        if (home) home.innerHTML = homePermissions();
+        else if (["permissions", "access", "settings"].includes(app.page)) render();
+        return;
+      }
+      if (event === "map-state") {
+        if (dialog.open && dialog.dataset.awaiting === "map-state") {
+          delete dialog.dataset.awaiting;
+          notice("Kiểm tra tệp đang dùng", result.message || result.error || "Chưa kiểm tra được tệp map.");
+        }
+        return;
+      }
+      if (event === "apply" || event === "restore") {
+        applying = false;
+        if (result.cancelled) {
+          if (dialog.open) dialog.close();
+          return;
+        }
+      }
+      if (event === "skins") {
+        skinLoading = false;
+        skinError = result.error || '';
+        if (result.entries) { skinEntries = result.entries; }
+        if (app.page === 'catalog' && catalogKind === 'Mod skin') document.querySelector('#drive-results').innerHTML = driveCatalog();
+        return;
+      }
+      if (event === "drive") {
+        driveLoading = false;
+        driveStatus = result.error || "";
+        if (result.entries) {
+          driveEntries = result.entries;
+        }
+        if (app.page === "catalog") document.querySelector("#drive-results").innerHTML = driveCatalog();
+        updateHotRanking();
+        return;
+      }
+      if (result.error) {
+        if (event === "apply" || event === "restore") {
+          app.pack = JSON.parse(native.active() || "null");
+          render();
+        }
+        if (event === "apply" && result.permissionAction) {
+          notice("Quyền ghi tệp", result.error);
+          dialog.insertAdjacentHTML("beforeend", button(result.permissionAction === "access" ? "Cấp quyền bộ nhớ" : result.permissionAction === "permission-check" ? "Kiểm tra quyền" : result.permissionAction === "fix-resources" ? "Fix Resources" : "Fix Data", result.permissionAction, "secondary full"));
+          native.checkMemory();
+        } else if ((event === "restore") && memoryDetails?.canFix && /quyền ghi|chưa có quyền/i.test(result.error)) {
+          notice("Chưa có quyền ghi", result.error + " Bạn có thể thử Fix Data sau khi đóng trò chơi.");
+          dialog.insertAdjacentHTML("beforeend", button("Fix Data", "fix-data", "secondary restore-button full"));
+        } else notice("Thao tác chưa hoàn tất", result.error);
+        return;
+      }
+      if (event === "version") {
+        if (result.otaUpdated) { notice("Phiên bản ứng dụng", result.message, "reload-ui"); return; }
+        releaseUrl = result.url || "";
+        notice("Phiên bản ứng dụng", result.message, releaseUrl ? "release-download" : "");
+        return;
+      }
+      if (event === "bundle-selected") {
+        dialog.innerHTML = '<h2 id="dialog-title">Đặt tên tệp</h2><p>' + escapeText(result.name) +
+          '</p><label class="pass-label" for="bundle-name">Tên hiển thị</label><input class="search" id="bundle-name" maxlength="80" value="' +
+          escapeText(result.name.replace(/\.(assetbundle|zip)$/i, "").slice(0, 80)) + '">' +
+          '<div class="dialog-actions">' + button("Hủy", "close", "secondary") + button("Lưu", "save-bundle") + '</div>';
+        dialog.showModal();
+        dialog.querySelector("#bundle-name").select();
+        return;
+      }
+      if (event === "bundles") {
+        app.bundles = result.entries;
+        demoImports = app.bundles;
+        if (dialog.open) dialog.close();
+        app.feedback = result.message;
+        if (app.page === "import") render();
+        return;
+      }
+      if (event === "apply" || event === "restore") {
+        app.pack = result.pack || null;
+        const applied = result.applied || (event === 'apply' ? app.pack : null);
+        if (event === "apply" && applied?.image) {
+          const id = applied.id || applied.name;
+          usedMaps = [{ id, name: applied.name, image: applied.image, category: applied.category, bundleId: applied.bundleId }, ...usedMaps.filter(item => item.id !== id)].slice(0, 10);
+          localStorage.setItem("sence.2.4.1.usedMaps", JSON.stringify(usedMaps));
+        }
+        if (dialog.open) dialog.close();
+        go("home");
+        app.feedback = result.message || (event === "apply" ? "Đã ghi và xác minh tệp đích." : "Đã xóa tệp map mod.");
+        render();
+        notice(event === 'apply' ? 'Đã áp dụng' : 'Đã gỡ mod', (result.message || 'Đã hoàn tất.') + (['Shizuku', 'ADB WiFi'].includes(result.accessMethod) ? ' Trước khi dùng ứng dụng ngân hàng, hãy dừng Shizuku và tắt Gỡ lỗi USB, Gỡ lỗi không dây, Tùy chọn nhà phát triển.' : ''));
+      }
+    };
+    nav.innerHTML = tabs.map(([page, label, glyph]) =>
+      '<button data-action="tab-' + page + '"><span>' + icon(glyph) + '</span><span>' + label + '</span></button>').join("");
+    render();
+    native.checkMemory();
+    native.autoVersion();
+    native.payState();
+    native.loadSkins();
+    refreshDrive();
+    let currentNoticeVer = "";
+    fetch("https://sencelab-pay.thanhtrinh2k7.workers.dev/notice", { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data?.enabled || (!data.title && !data.message)) return;
+        const ver = String(data.updatedAt || "");
+        try { if (ver && localStorage.getItem("sence.dismissedNotice") === ver) return; } catch {}
+        if (dialog.open) return;
+        currentNoticeVer = ver;
+        dialog.innerHTML = '<h2 id="dialog-title">📢 ' + escapeText(data.title || "Thông báo") + '</h2>' +
+          '<p style="white-space:pre-line">' + escapeText(data.message || "") + '</p>' +
+          '<div class="dialog-actions">' + button("Không hiện lại", "notice-dismiss", "secondary") + button("Đóng", "close") + '</div>';
+        dialog.showModal();
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
