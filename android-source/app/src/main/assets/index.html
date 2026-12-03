@@ -485,7 +485,7 @@
       const o = app.pay.overrides?.[pack.id];
       if (o === 0) return 0;
       if (Number.isInteger(o) && o >= 1000) return o;
-      return app.pay.items.length === 0 ? (app.pay.firstPrice || 30000) : (app.pay.defaultPrice || 20000);
+      return !app.pay.key ? (app.pay.firstPrice || 30000) : (app.pay.defaultPrice || 20000);
     }
     function isOwned(pack) { return itemPrice(pack) === 0 || app.admin || app.pay.items.includes(pack.id); }
     function priceBadge(pack) {
