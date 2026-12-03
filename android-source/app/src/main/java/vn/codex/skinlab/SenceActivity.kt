@@ -1666,13 +1666,15 @@ class SenceActivity : ComponentActivity() {
     private fun fetchPayState(): JSONObject {
         val ent = runCatching { payRequest("GET", "/entitlements?deviceId=${Uri.encode(payDeviceId())}") }.getOrNull()
         val pricing = runCatching { payRequest("GET", "/pricing") }.getOrNull()
-        if (ent != null) saveCachedPay(ent.optString("key"), ent.optJSONArray("items"))
+        val remoteKey = ent?.let { if (it.isNull("key")) "" else it.optString("key") }
+        if (ent != null) saveCachedPay(remoteKey, ent.optJSONArray("items"))
         val items = ent?.optJSONArray("items") ?: JSONArray(state.getStringSet("payItems", emptySet()).orEmpty().toList())
-        val key = ent?.optString("key")?.takeIf { it.isNotBlank() } ?: state.getString("payKey", "")
+        val key = remoteKey?.takeIf { it.isNotBlank() && it != "null" } ?: state.getString("payKey", "")?.takeIf { it != "null" } ?: ""
         return JSONObject()
-            .put("key", key ?: "")
+            .put("key", key)
             .put("items", items)
             .put("defaultPrice", pricing?.optInt("defaultPrice", 20000) ?: 20000)
+            .put("firstPrice", pricing?.optInt("firstPrice", 30000) ?: 30000)
             .put("overrides", pricing?.optJSONObject("overrides") ?: JSONObject())
     }
 

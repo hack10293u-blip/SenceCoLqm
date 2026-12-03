@@ -485,7 +485,7 @@
       const o = app.pay.overrides?.[pack.id];
       if (o === 0) return 0;
       if (Number.isInteger(o) && o >= 1000) return o;
-      return !app.pay.key ? (app.pay.firstPrice || 30000) : (app.pay.defaultPrice || 20000);
+      return (!app.pay.key || app.pay.key === "null") ? (app.pay.firstPrice || 30000) : (app.pay.defaultPrice || 20000);
     }
     function isOwned(pack) { return itemPrice(pack) === 0 || app.admin || app.pay.items.includes(pack.id); }
     function priceBadge(pack) {
@@ -1181,7 +1181,8 @@
       }
       if (event === "pay-state") {
         if (!result.error) {
-          app.pay = { key: result.key || "", items: Array.isArray(result.items) ? result.items : [], defaultPrice: result.defaultPrice || 20000, firstPrice: result.firstPrice || app.pay.firstPrice || 30000, overrides: result.overrides || {} };
+          const cleanKey = result.key && result.key !== "null" ? result.key : "";
+          app.pay = { key: cleanKey, items: Array.isArray(result.items) ? result.items : [], defaultPrice: result.defaultPrice || 20000, firstPrice: result.firstPrice || app.pay.firstPrice || 30000, overrides: result.overrides || {} };
           render();
         }
         return;
